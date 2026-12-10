@@ -6,7 +6,7 @@
 
 **From idea to Godot, with your agent.**
 
-[![Skills](https://img.shields.io/badge/Agent_Skills-7-ffbf5e)](#七个-skills怎么选) [![License: MIT](https://img.shields.io/github/license/hyhy111/gam-skills)](LICENSE) [![Godot](https://img.shields.io/badge/Godot-4-478cbf)](gam-export/SKILL.md)
+[![Skills](https://img.shields.io/badge/Agent_Skills-6-ffbf5e)](#六个-skills怎么选) [![License: MIT](https://img.shields.io/github/license/hyhy111/gam-skills)](LICENSE) [![Godot](https://img.shields.io/badge/Godot-4-478cbf)](gam-export/SKILL.md)
 
 [下载 GAM / Get GAM](https://github.com/hyhy111/game-assets-maker/releases/latest) · [客户端 / Desktop app](https://github.com/hyhy111/game-assets-maker) · [反馈 / Issues](https://github.com/hyhy111/gam-skills/issues)
 
@@ -14,21 +14,21 @@
 
 </div>
 
-![GAM Skills：七个技能与同步播放的绿底、透明动画帧 / Seven skills with synchronized source and transparent animation frames](.github/media/skills-demo.gif)
+![GAM Skills：六个技能与同步播放的绿底、透明动画帧 / Six skills with synchronized source and transparent animation frames](.github/media/skills-demo.gif)
 
 *真实素材处理前后对比，10 FPS 同步循环。 / Actual source and processed frames, looping in sync at 10 FPS.*
 
 ## 中文
 
-七个可组合的 Agent Skills，覆盖**角色提示词 → 动作提示词 → GAM 客户端处理 → Godot 4 导入**。可以从创意开始，也可以直接接着已有角色图、视频或 PNG 帧序列继续制作。
+六个可组合的 Agent Skills，覆盖**角色提示词 → 动作提示词 → GAM 客户端处理 → Godot 4 导入**。可以从创意开始，也可以直接接着已有角色图、视频或 PNG 帧序列继续制作。
 
 Skills 提供指导、客户端操作与导出脚本；抽帧、去背景、对齐和裁剪由 [GAM 桌面应用](https://github.com/hyhy111/game-assets-maker) 完成。**本地处理无需登录或积分，在线 AI 生成按所选服务计费。**
 
-[安装](#一分钟安装) · [选择 Skill](#七个-skills怎么选) · [对话示例](#直接复制开工) · [使用前提](#使用前提与常见问题) · [维护](#开发与维护--development-and-maintenance)
+[安装](#一分钟安装) · [选择 Skill](#六个-skills怎么选) · [对话示例](#直接复制开工) · [使用前提](#使用前提与常见问题) · [维护](#开发与维护--development-and-maintenance)
 
 ### 一分钟安装
 
-安装工具需要 **Node.js/npm**。选择你的 Agent，安装全部七个 Skills：
+安装工具需要 **Node.js/npm**。选择你的 Agent，安装全部六个 Skills：
 
 ```bash
 # Codex
@@ -43,25 +43,24 @@ npx skills add hyhy111/gam-skills -g --skill "*"
 
 Cursor、OpenCode、Gemini CLI、GitHub Copilot、Cline 等 Agent 的安装选项见 [Skills CLI 支持列表](https://github.com/vercel-labs/skills#supported-agents)。只写提示词可以直接开始；需要操作客户端时，先[安装并打开 GAM](https://github.com/hyhy111/game-assets-maker/releases/latest)。
 
-### 七个 Skills，怎么选
+### 六个 Skills，怎么选
 
 | 你想做什么 | 使用哪个 Skill | 会得到什么 |
 | --- | --- | --- |
-| 把角色想法写清楚 | [`gam-pic-prompt`](gam-pic-prompt/SKILL.md) | 明确主体、视角、画风与抠图底色的图片提示词。 |
+| 把角色想法写清楚 | [`gam-pic-prompt`](gam-pic-prompt/SKILL.md) | 明确主体、视角、画风与绿底要求的图片提示词。 |
 | 让角色待机、行走、攻击 | [`gam-video-prompt`](gam-video-prompt/SKILL.md) | 继承角色首帧、描述动作与终态的视频提示词。 |
-| 让 Agent 做出角色或动画 | [`gam-workflow`](gam-workflow/SKILL.md) | 无人值守做到透明序列帧，完成后再询问是否导出 Godot。 |
-| 统一角色所有动作的颜色 | [`gam-color-calibration`](gam-color-calibration/SKILL.md) | 整组 LAB 校准、保留 Alpha / offset 与同步 HTML 预览。 |
-| 想一步一步做或查询参数 | [`gam-guide`](gam-guide/SKILL.md) | 带着做到透明序列帧；参数、账号和故障按需解释。 |
+| 从当前素材一路做下去 | [`gam-workflow`](gam-workflow/SKILL.md) | 制作步骤、结果检查、调参建议与下一步交接。 |
+| 看不懂参数或配置 | [`gam-guide`](gam-guide/SKILL.md) | 功能说明、处理参数、账号 / Key 与本地数据指引。 |
 | 让 Agent 操作 GAM | [`gam-cli`](gam-cli/SKILL.md) | 填写草稿、打开页面、查询任务、执行本地处理与裁剪。 |
 | 把最终素材放进 Godot | [`gam-export`](gam-export/SKILL.md) | PNG、逐帧偏移和音效对应的 Godot 4 资源与预览场景。 |
 
-需要 Agent 无人值守做到透明序列帧时，用 `gam-workflow`。想一步一步跟着做到序列帧时，用 `gam-guide`。Godot 导出是帧目录交付之后的可选项。
+不确定从哪里开始时，直接使用 `gam-workflow`，说明已有素材与想做的动作。
 
 ### 直接复制开工
 
 **只有角色想法：**
 
-> 用 gam-workflow，帮我做一个横版游戏用的像素风蘑菇剑士。
+> 用 gam-pic-prompt，帮我写一个用于侧视游戏的机械骑士图片提示词。手绘卡通风格，单侧机械臂，全身站立，亮绿色背景。
 
 **已有角色图：**
 
@@ -69,7 +68,7 @@ Cursor、OpenCode、Gemini CLI、GitHub Copilot、Cline 等 Agent 的安装选�
 
 **已有视频：**
 
-> 用 gam-workflow，把这段视频做成裁好的透明 PNG 动画帧。
+> 用 gam-workflow，把我提供的这段绿底视频处理成透明游戏动画帧。先检查素材，再带我完成抽帧、去背景、对齐和裁剪。
 
 **准备 Godot 导入：**
 
@@ -81,7 +80,7 @@ Cursor、OpenCode、Gemini CLI、GitHub Copilot、Cline 等 Agent 的安装选�
 
 | 起点 | 接下来的路径 |
 | --- | --- |
-| 只有创意 | `gam-workflow` 先制作角色图，有指定动作时继续制作动作。 |
+| 只有创意 | `gam-pic-prompt` → 角色图 → `gam-video-prompt` → 动作视频。 |
 | 已有视频 / GAM 项目 | `gam-workflow` + `gam-cli` → 抽帧、去背景、挖孔对齐 → 裁剪。 |
 | 已有 PNG 帧序列 | `gam-export` → Godot 4 动画配置与预览场景。 |
 
@@ -96,7 +95,6 @@ Godot 输出包括 `Resources/Animations/<prefix>/` 下的动画配置、`Scenes
 | 提示词与操作指导 | 安装 Skills 的 Agent；只写提示词不要求启动 GAM。 |
 | 客户端操作与本地处理 | 安装并打开 GAM，允许 Agent 访问本地文件和执行命令；首次去背景按应用提示下载模型。 |
 | Godot 4 导入 | Python **3.10+**、素材目录与 Godot 4 项目。导出脚本只依赖 Python 标准库，Agent 可先检查环境。 |
-| 角色颜色统一 | Python **3.10+**、NumPy、OpenCV 与本地 PNG 序列；处理不需要启动 GAM。 |
 | 在线 AI 生成 | 在 GAM 配置 ForFuner AI 账号或自定义 Key；填写草稿与提交生成分开，生成前检查当前费用。 |
 
 - **本地素材背景**：当前 GAM 去背流程针对均匀、纯色亮绿背景优化；非绿底效果需要检查，主体中的近似绿色也可能被移除。
@@ -106,13 +104,13 @@ Godot 输出包括 `Resources/Animations/<prefix>/` 下的动画配置、`Scenes
 
 ## English
 
-Seven composable agent skills for **character prompts → motion prompts → GAM desktop processing → Godot 4 import**. Start from an idea, a character image, a video, or an existing PNG animation sequence.
+Six composable agent skills for **character prompts → motion prompts → GAM desktop processing → Godot 4 import**. Start from an idea, a character image, a video, or an existing PNG animation sequence.
 
 Skills provide guidance, client operations, and an export script. The [GAM desktop app](https://github.com/hyhy111/game-assets-maker) performs frame extraction, background removal, alignment, and trimming. **Local processing requires no login or credits; online AI generation is billed by the selected service.**
 
 ### Install
 
-The installer requires **Node.js/npm**. Choose the command for your agent to install all seven skills:
+The installer requires **Node.js/npm**. Choose the command for your agent to install all six skills:
 
 ```bash
 # Codex
@@ -131,21 +129,20 @@ See the [Skills CLI supported agents](https://github.com/vercel-labs/skills#supp
 
 | Skill | Use it for |
 | --- | --- |
-| [`gam-pic-prompt`](gam-pic-prompt/SKILL.md) | Character image prompts with a clear viewpoint, style, and a solid background chosen for matting. |
+| [`gam-pic-prompt`](gam-pic-prompt/SKILL.md) | Character image prompts with a clear viewpoint, style, and green background. |
 | [`gam-video-prompt`](gam-video-prompt/SKILL.md) | Idle, walk, attack, and other motion prompts based on a character frame. |
-| [`gam-workflow`](gam-workflow/SKILL.md) | Make transparent frame sequences in one unattended run, then ask whether to export to Godot. |
-| [`gam-color-calibration`](gam-color-calibration/SKILL.md) | Role-wide LAB color calibration with preserved alpha / offsets and a synchronized HTML preview. |
-| [`gam-guide`](gam-guide/SKILL.md) | Make transparent frame sequences step by step. Parameter, account, and troubleshooting details stay on demand. |
+| [`gam-workflow`](gam-workflow/SKILL.md) | Step-by-step production, result inspection, adjustments, and handoff. |
+| [`gam-guide`](gam-guide/SKILL.md) | Features, processing parameters, account / key setup, and data locations. |
 | [`gam-cli`](gam-cli/SKILL.md) | Draft editing, navigation, task queries, local processing, and trimming. |
 | [`gam-export`](gam-export/SKILL.md) | Importing PNG frames, trim offsets, and audio into Godot 4 resources and a preview scene. |
 
-Use `gam-workflow` for an unattended run to transparent frames, and `gam-guide` to follow each step. Godot export is optional after the frame directories exist.
+Start with `gam-workflow` if you are unsure which skill to use.
 
 ### Try it
 
-> Use gam-workflow to make a pixel-art mushroom swordsman for a side-scrolling game.
+> Use gam-pic-prompt to write an image prompt for a side-view mechanical knight with one robotic arm. Hand-drawn cartoon style, full-body standing pose, bright green background.
 
-> Use gam-workflow to turn this video into trimmed, transparent PNG animation frames.
+> Use gam-workflow to turn my green-background video into transparent animation frames. Inspect it first, then guide extraction, background removal, alignment, and trimming.
 
 > Use gam-export to import my trimmed animation directory into my Godot 4 project. Preserve frame offsets and the existing audio timeline, and create a preview scene.
 
@@ -156,7 +153,6 @@ Provide the actual reference image, video, asset directory, or Godot project pat
 - **Prompts**: an agent with the skills installed; GAM does not need to be running just to write a prompt.
 - **Client operations**: an installed, running GAM app and permission for local commands / file access. Download the background-removal model when the app prompts. The current workflow is optimized for a uniform bright green background.
 - **Godot export**: Python **3.10+** using only its standard library, an asset directory, and a Godot 4 project. The agent can check the Python environment first. Plain PNG sequences work too; retain `_frame_data.json`, `_audio_timeline.json`, and audio files when present.
-- **Role color calibration**: Python **3.10+**, NumPy, OpenCV, and local PNG sequences. GAM does not need to be running.
 - **AI generation**: use the account or custom key configured in GAM. Preparing a draft does not submit a generation task; direct submission follows the app switch and conversation authorization.
 
 Stable CLI entries are `~/.gam/gam-agent` on macOS and `%USERPROFILE%\.gam\gam-agent.cmd` on Windows after launching the installed app. `GAM_DATA_ROOT` overrides the directory. Keep the client and CLI data roots consistent.
@@ -167,7 +163,7 @@ For app installation and processing, see the [GAM guide](https://github.com/hyhy
 
 ## 开发与维护 / Development and maintenance
 
-本仓库独立维护，也作为客户端的 `.agents/skills` 子模块使用。目录中直接包含七个 `gam-*` Skill，其脚本、参考资料与 Godot 资源随 Skill 一起分发。
+本仓库独立维护，也作为客户端的 `.agents/skills` 子模块使用。目录中直接包含六个 `gam-*` Skill，其脚本、参考资料与 Godot 资源随 Skill 一起分发。
 
 This repository is maintained independently and checked out at the client's `.agents/skills` submodule path. Supporting scripts, references, and Godot assets ship with their skills.
 

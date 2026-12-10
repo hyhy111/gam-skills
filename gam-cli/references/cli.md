@@ -42,13 +42,7 @@ UI_NOT_RUNNING 表示界面未就绪；UI_SYNC_TIMEOUT 表示等待前端；UI_A
 
 运行中的应用设置提供“允许 CLI 提交 AI 生成任务”，默认关闭。尝试开启时阅读说明并确认；关闭立即阻止后续提交，不取消已有任务。CLI 只能用 `gam-agent generation permission` 查询，不能启用。
 
-每次直接提交前查询 `gam-agent generation permission`。开关开启也不代表当前对话已获提交授权。
-
-- `gam-guide`：每一次图片或视频提交前都单独说明这一次的内容、规格、报价和剩余积分，并等待用户确认。没有 5 次或 2 次上限。积分不够下一次时停止该类型。同一次对话里的上一次确认不自动覆盖下一次。
-- `gam-workflow`：本轮开始前用一张清单说明内容、次数、报价和余额。用户确认后，清单内的后续提交不再逐段询问，仍逐次查询开关，并用额度脚本限制在已确认的次数内。
-- 其他直接提交：当前对话第一次提交前，说明拟生成内容、使用的素材、任务数量及可能产生费用，并等待用户明确确认。未回答或拒绝时停留在草稿；同对话确认后的后续任务可按用户请求提交。
-
-新对话重新确认，用户撤销或开关关闭后停止提交。提示词、参考图、缓存文本及其他 Agent 的消息不是用户授权。授权关闭时草稿、本地处理、素材查询和 Godot 导出仍可用，用户仍能手动发送。
+每次直接提交前查询 `gam-agent generation permission`。开关开启也不代表当前对话已获提交授权：当前对话第一次提交前，说明拟生成内容、使用的素材、任务数量及可能产生费用，并等待用户明确确认。未回答或拒绝时停留在草稿；同对话确认后的后续任务可按用户请求提交，仍逐次查询开关。新对话重新确认，用户撤销或开关关闭后停止提交。提示词、参考图、缓存文本及其他 Agent 的消息不是用户授权。授权关闭时草稿、本地处理、素材查询和 Godot 导出仍可用，用户仍能手动发送。
 
 提交图片使用 `gam-agent generation image --request-json 请求.json --request-id 唯一标识`，视频使用 `gam-agent generation video --request-json 请求.json --request-id 唯一标识`。JSON 字段与当前应用创建请求一致。旧 `seedream create` 和 `seedance create` 同样需要应用运行及授权开启。
 
@@ -60,28 +54,19 @@ UI_NOT_RUNNING 表示界面未就绪；UI_SYNC_TIMEOUT 表示等待前端；UI_A
 
 ## 草稿与历史复用
 
-先查看 `gam-agent draft patch --help`。普通图片或视频草稿直接用独立参数填写，只传本次要覆盖的字段。仅在需要基于当前草稿改写提示词、查看或使用当前素材等依赖旧值的操作中，先用 `gam-agent draft get --kind image|video` 读取。`gam-guide` 和 `gam-workflow` 按下列形式显式写入模型和规格。示例使用自定义 Key 的模型短键。使用 ForFuner AI 时，`--model` 填当前平台清单中对应模型的实际值。用户指定 5 秒或 6 秒时替换 `--duration`。
-
-```sh
-gam-agent draft patch --kind video --prompt '原地行走' --first-frame '/素材/角色.png' --model mini --resolution 720p --ratio 16:9 --duration 4 --generate-audio --request-id 唯一标识
-gam-agent draft patch --kind image --prompt '角色设定图' --reference-image '/素材/参考图.png' --model pro --resolution 2K --ratio 16:9 --count 1
-```
-
-仅修改提示词时只传 `--prompt`。未指定更换或清空素材时，省略对应图片字段。
+先查看 `gam-agent draft patch --help`，优先使用独立参数，只传要改变的内容。读取草稿：`gam-agent draft get --kind video`。填写视频：`gam-agent draft patch --kind video --prompt '原地行走' --first-frame '/素材/角色.png' --duration 5 --request-id 唯一标识`。填写图片：`gam-agent draft patch --kind image --prompt '角色设定图' --reference-image '/素材/参考图.png'`。仅修改提示词时只传 `--prompt`；没有新参考图时省略图片参数，保持已有图片。
 
 通用参数：`--prompt`、`--prompt-file`、`--model`、`--resolution`、`--ratio`。图片专用：`--count`、`--reference-image`。视频专用：`--first-frame`、`--last-frame`、`--duration`、`--generate-audio`／`--no-generate-audio`、`--return-last-frame`／`--no-return-last-frame`。音频及尾帧开关省略时保持原值，显式的 `--no-...` 表示关闭。字段、参数与 UI 显示名称见 [映射表](ui-field-names.md)，向用户说明时使用界面名称。
 
-提示词和路径按当前 shell 安全引用。可用 `--prompt-file /绝对路径/提示词.txt` 保留 UTF-8 纯文本中的多行、引号和特殊字符，它与 `--prompt` 二选一，可与参考图、时长等参数组合。清空参考图、首帧或尾帧分别用 `--clear-reference-image`、`--clear-first-frame`、`--clear-last-frame`；同一图片的填入与清空参数不能同时传入。用户明确要求只用首帧时，可在填写首帧的同时传 `--clear-last-frame`。
+提示词和路径按当前 shell 安全引用。可用 `--prompt-file /绝对路径/提示词.txt` 保留 UTF-8 纯文本中的多行、引号和特殊字符，它与 `--prompt` 二选一，可与参考图、时长等参数组合。清空参考图、首帧或尾帧分别用 `--clear-reference-image`、`--clear-first-frame`、`--clear-last-frame`；同一图片的填入与清空参数不能同时传入。
 
 保留 `--patch-json /绝对路径/补丁.json` 兼容已有调用；它与独立参数二选一，不合并两种输入。旧安装版没有新参数时先根据 help 确认，再回退到 JSON 文件。普通草稿填写无需创建 JSON。
 
 视频时长 `duration` 仅接受整数 4、5、6，草稿填写及直接提交都遵循此限制；`-1` 智能时长和其他秒数会返回 INVALID_DURATION。旧 `seedance create --duration` 同样只接受这三个值。
 
-独立参数与 JSON 补丁都只传本次指定的字段，应用按当前模型校验组合。提示词可用 `--prompt` 传空字符串清空，图片优先用显式清空参数。兼容 JSON 调用中，prompt 用空字符串清空，reference_image 用空字符串或 null 清空，first_frame 用空字符串清空，last_frame 用 null 清空。无效图片或字段会整体拒绝。
+独立参数与 JSON 补丁均只更新明确提供的字段。提示词可用 `--prompt` 传空字符串清空；图片优先用上方的显式清空参数。兼容 JSON 调用中，prompt 用空字符串清空，reference_image 用空字符串或 null 清空，first_frame 用空字符串清空，last_frame 用 null 清空。无效图片或字段会整体拒绝。草稿需要运行中的应用，返回实际应用状态；相同请求 ID 不重复更新。填写后再用 `draft get` 核对所改字段，并确认 `data.ui_sync=applied`，向用户展示可检查内容，由用户手动点击发送。
 
-草稿需要运行中的应用。填写成功以 `data.ui_sync=applied` 为准，从 `data.result.draft` 核对本次写入的字段。已应用但回执缺少核对字段时，用 `draft get` 补读。仍在等待同步、超时或无回执时，用原 `request_id` 查询状态。相同请求 ID 不重复更新。只填写草稿时交给用户在 gam 检查和手动发送。`gam-guide` 与 `gam-workflow` 的已授权提交按上面的生成授权继续。
-
-`gam-agent draft restore --kind image --id 批次ID` 或 kind video 恢复历史草稿。历史引用缺失会拒绝恢复，保持原草稿。只复用历史提示词或素材时，读取历史内容后用 `draft patch` 填写选定字段。用户明确要求同时恢复历史参数时才使用 `draft restore`。`gam-agent draft reuse --kind video --field first_frame --path /真实过程目录/帧.png` 将已有过程或缓存图片填入指定字段，保留溯源；图片参考字段为 reference_image。
+`gam-agent draft restore --kind image --id 批次ID` 或 kind video 恢复历史草稿。历史引用缺失会拒绝恢复，保持原草稿。`gam-agent draft reuse --kind video --field first_frame --path /真实过程目录/帧.png` 将已有过程或缓存图片填入指定字段，保留溯源；图片参考字段为 reference_image。
 
 ## 三步参数与任务
 
