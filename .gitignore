@@ -4,8 +4,10 @@
 !/README.md
 !/LICENSE
 !/AGENTS.md
+!/SEQUENCE-FRAME-CHECKLIST.md
 !/.github/
 !/gam-cli/
+!/gam-color-calibration/
 !/gam-export/
 !/gam-guide/
 !/gam-pic-prompt/
