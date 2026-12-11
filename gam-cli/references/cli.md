@@ -44,7 +44,7 @@ UI_NOT_RUNNING 表示界面未就绪；UI_SYNC_TIMEOUT 表示等待前端；UI_A
 
 每次直接提交前查询 `gam-agent generation permission`。开关开启也不代表当前对话已获提交授权。
 
-- `gam-guide`：每一次图片或视频提交前都单独说明这一次的内容、规格、报价和剩余积分，并等待用户确认。没有 5 次或 2 次上限。积分不够下一次时停止该类型。同一次对话里的上一次确认不自动覆盖下一次。
+- `gam-guide`：每一次图片或视频提交前都单独说明这一次的内容、规格、报价和剩余积分，并等待用户确认。没有图片 5 次或每个动作视频 2 次的上限。积分不够下一次时停止该类型。同一次对话里的上一次确认不自动覆盖下一次。
 - `gam-workflow`：本轮开始前用一张清单说明内容、次数、报价和余额。用户确认后，清单内的后续提交不再逐段询问，仍逐次查询开关，并用额度脚本限制在已确认的次数内。
 - 其他直接提交：当前对话第一次提交前，说明拟生成内容、使用的素材、任务数量及可能产生费用，并等待用户明确确认。未回答或拒绝时停留在草稿；同对话确认后的后续任务可按用户请求提交。
 
@@ -55,6 +55,14 @@ UI_NOT_RUNNING 表示界面未就绪；UI_SYNC_TIMEOUT 表示等待前端；UI_A
 图片和视频均支持 ForFuner AI 与自定义 Key，提交使用 gam 界面当前的「生成方式」。ForFuner AI 使用现有登录会话和平台积分，提交前核对模型、规格和当前预计积分消耗。自定义 Key 使用本机配置的方舟 Key，由对应火山账户结算。遇到 `PLATFORM_NOT_CONFIGURED` 时先检查 gam 登录状态，遇到 `GENERATION_SOURCE_UNAVAILABLE` 时核对应用版本和界面生成方式。
 
 程序收到命令和实际提交前各校验一次开关。关闭时返回 `CLI_GENERATION_DISABLED`。
+
+## 积分余额
+
+`gam-agent credit account` 读取运行中应用已登录的 ForFuner AI 顶部积分余额，与界面顶栏是同一个账户。成功回执的 `data.total_available` 是当前可用总额，`data.buckets` 是积分弹层里的分桶。应用未运行或未登录时返回错误。
+
+`gam-agent credit quote` 读取输入框下方的「预计消耗」，与页面请求的是同一个报价。图片用 `--kind image --model 平台模型 --resolution 2K`，可选 `--count`（1 到 4）。视频用 `--kind video --model 平台模型 --resolution 720p --ratio 16:9 --duration 4 --generate-audio`。`--model` 填当前平台清单里的模型。回执的 `data.total` 是输入框下方显示的积分；`data.quote` 是单张或单段单价。`data.can_submit` 为 false 且原因是赠送积分不适用时，这笔赠送额度不能算进可用积分。报价读不出来时不提交，也不用本地积分表估算。
+
+`gam-agent credit concurrency` 读取 ForFuner AI 账号允许同时进行的生成任务数。成功回执的 `data.concurrency` 是这个数。未登录时与积分余额一样返回错误。自定义 Key 不使用这项查询。
 
 未知提交返回 SUBMISSION_UNKNOWN，不能自动再发一次，应通过请求标识和已有任务核对；关闭开关不影响已提交任务查询或已有结果下载。成功回执包含 task／batch 标识，界面会更新当前生成。
 
