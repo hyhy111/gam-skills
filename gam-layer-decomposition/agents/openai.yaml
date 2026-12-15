@@ -1,0 +1,4 @@
+interface:
+  display_name: "GAM 图层分离与位置校准"
+  short_description: "拆分 Seedream 透明图层并按原始动画帧校准画布位置和缩放"
+  default_prompt: "使用 $gam-layer-decomposition 分离角色图层并对照原帧校准位置。"
