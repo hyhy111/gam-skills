@@ -97,6 +97,12 @@ gam-agent draft patch --kind image --prompt '角色设定图' --reference-image 
 
 `gam-agent step execute --project 角色/动作 --step 1 --param frame_interval=2` 在应用共享实例中创建处理任务，返回 task_id、params_used 和 output_dir。先查回执是否已保存及同步，再用 `gam-agent step status --task-id 任务ID` 等到 completed；pending 或 running 只表示已接受，failed／cancelled 要保留错误和目录证据。步骤 2／3 的字段见参数表。旧 step run 在线走相同任务入口；离线保留同步执行路径。
 
+## 图层拆分与复位
+
+付费拆层使用 `gam-agent layer split --image 原帧.png --out 原始结果目录 --prompt 提示词`，须遵循上方的 CLI 生成授权。客户端固定输出底图和一个前景层。
+
+已有原始结果时使用 `gam-agent layer restore 原帧.png --layers 原始结果目录 --out 新输出目录` 进行本地复位。`--layers` 是目录，不是层数；输出目录必须不存在。加 `--box-only` 可跳过特征校准，仅使用边界框。复位不需要开启 CLI AI 生成提交权限，也不会提交付费任务。成功回执包含实际输出目录、report.json 和各层校准状态；旧客户端不支持该操作时先升级。
+
 ## 本地素材与裁剪
 
 `gam-agent roles` 查询角色，`gam-agent animations --role 角色` 查询动画稳定 ID。`gam-agent batch-trim --projects 角色/待机 角色/攻击 --mode individual` 只裁剪所选动画；global 为统一包围盒。使用回执中的 final_frames_dir、batch_root、offset_data_path、audio_timeline_path；值为空表示未生成对应文件，部分失败不能视为全部完成。
