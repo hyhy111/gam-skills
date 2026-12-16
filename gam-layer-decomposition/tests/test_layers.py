@@ -98,7 +98,13 @@ class ClientRestoreTests(unittest.TestCase):
                     ["layer", "restore", str(src), "--layers", str(folder), "--out", str(out), "--box-only"],
                 )
                 out.mkdir()
-                (out / "report.json").write_text(json.dumps({"layers": [{"status": "box_only"}]}))
+                (out / "layer-01.png").write_bytes(b"layer")
+                (out / "foreground.png").write_bytes(b"foreground")
+                report = {
+                    "size": [80, 60],
+                    "layers": [{"status": "box_only", "file": "layer-01.png", "z_index": 1}],
+                }
+                (out / "report.json").write_text(json.dumps(report))
                 receipt = {"ok": True, "data": {"report_path": str(out / "report.json")}}
                 return subprocess.CompletedProcess(command, 0, json.dumps(receipt), "")
 
@@ -124,6 +130,24 @@ class ClientRestoreTests(unittest.TestCase):
                 self.assertRaisesRegex(ValueError, "hash mismatch"),
             ):
                 layers.restore(Path(tmp) / "frame.png", Path(tmp) / "split", Path(tmp) / "out")
+
+    def test_restore_rejects_incomplete_output_report(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            entry = Path(tmp) / "gam-agent"
+            entry.write_text("#!/bin/sh\n")
+            out = Path(tmp) / "out"
+
+            def fake_run(command, **kwargs):
+                out.mkdir()
+                (out / "report.json").write_text(json.dumps({"layers": [{"status": "refined"}]}))
+                return subprocess.CompletedProcess(command, 0, json.dumps({"ok": True, "data": {}}), "")
+
+            with (
+                patch.object(layers, "agent_entry", return_value=entry),
+                patch.object(layers.subprocess, "run", side_effect=fake_run),
+                self.assertRaisesRegex(ValueError, "report"),
+            ):
+                layers.restore(Path(tmp) / "frame.png", Path(tmp) / "split", out)
 
     def test_restore_requires_report(self):
         with tempfile.TemporaryDirectory() as tmp:

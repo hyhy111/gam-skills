@@ -81,8 +81,34 @@ def restore(source, folder, out, refine=True):
     if not refine:
         arguments.append("--box-only")
     data = run_agent(arguments)
-    if not (out / "report.json").is_file():
+    report_path = out / "report.json"
+    if not report_path.is_file():
         raise ValueError("layer restore receipt is ok but report.json is missing")
+    if "report_path" in data and Path(data["report_path"]).resolve() != report_path.resolve():
+        raise ValueError("layer restore receipt report path does not match the output")
+    report = read(report_path)
+    layers_data = report.get("layers") if isinstance(report, dict) else None
+    size = report.get("size") if isinstance(report, dict) else None
+    if (
+        not isinstance(size, list)
+        or len(size) != 2
+        or any(type(value) is not int or value <= 0 for value in size)
+        or not isinstance(layers_data, list)
+        or len(layers_data) != 1
+    ):
+        raise ValueError("layer restore report is incomplete")
+    layer = layers_data[0]
+    filename = layer.get("file") if isinstance(layer, dict) else None
+    if (
+        not isinstance(filename, str)
+        or Path(filename).name != filename
+        or layer.get("z_index") != 1
+        or not isinstance(layer.get("status"), str)
+        or not layer["status"]
+        or not (out / filename).is_file()
+        or not (out / "foreground.png").is_file()
+    ):
+        raise ValueError("layer restore report does not match the output files")
     return data
 
 
