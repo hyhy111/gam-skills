@@ -1,6 +1,6 @@
 # GAM Skills
 
-This repository distributes the seven `gam-*` skills for Game Assets Maker. It may be checked out independently or at the client's `.agents/skills` submodule path.
+This repository distributes the eight `gam-*` skills for Game Assets Maker. It may be checked out independently or at the client's `.agents/skills` submodule path.
 
 - Read the affected `SKILL.md` and the references it links before editing. Keep script and asset paths relative to that skill directory so installed copies work across agents and operating systems.
 - For CLI behavior, check the installed `gam-agent` help and receipts. Preserve the distinction between editing a draft and submitting a paid generation task.

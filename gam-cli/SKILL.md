@@ -9,6 +9,8 @@ description: 使用 gam-agent CLI 操作 gam。用于填入图片或视频提示
 
 向用户说明界面选项、草稿状态或操作结果时，务必使用界面当前语言的显示名称；先查阅 [字段与界面名称映射](references/ui-field-names.md)。
 
+使用 `project create` 时，新角色名和新动画名默认使用英文。同一角色的多个动作复用同一角色名，保留已有名称和用户明确指定的名称。例如“给 Yun 做行走”使用 `--role Yun --action Walk`。后续操作沿用回执中的实际项目 ID。
+
 ## 执行与验证
 
 1. 先按 [固定 CLI 入口](references/cli.md#固定-cli-入口) 查找用户数据目录下的启动入口：macOS 为 `~/.gam/gam-agent`，Windows 为 `%USERPROFILE%\.gam\gam-agent.cmd`；明确设置 `GAM_DATA_ROOT` 时先查该目录。直接使用入口的绝对路径执行 `doctor` 和目标子命令的 `--help`，无需先检查 PATH。固定入口缺失或失效时再查已知安装目录，具体回退见参考文档。源码开发环境使用仓库内的 Python：Windows 为 `.venv/Scripts/python.exe -m src.cli.agent`，macOS 为 `.venv/bin/python -m src.cli.agent`。按当前运行环境选择入口，沿用明确的 `GAM_DATA_ROOT`、`GAM_DATA_MODE` 和 `GAM_CONFIG`，核对 CLI 与应用的数据及项目根一致。

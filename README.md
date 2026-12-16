@@ -6,7 +6,7 @@
 
 **From idea to Godot, with your agent.**
 
-[![Skills](https://img.shields.io/badge/Agent_Skills-7-ffbf5e)](#七个-skills怎么选) [![License: MIT](https://img.shields.io/github/license/hyhy111/gam-skills)](LICENSE) [![Godot](https://img.shields.io/badge/Godot-4-478cbf)](gam-export/SKILL.md)
+[![Skills](https://img.shields.io/badge/Agent_Skills-8-ffbf5e)](#八个-skills怎么选) [![License: MIT](https://img.shields.io/github/license/hyhy111/gam-skills)](LICENSE) [![Godot](https://img.shields.io/badge/Godot-4-478cbf)](gam-export/SKILL.md)
 
 [下载 GAM / Get GAM](https://github.com/hyhy111/game-assets-maker/releases/latest) · [客户端 / Desktop app](https://github.com/hyhy111/game-assets-maker) · [反馈 / Issues](https://github.com/hyhy111/gam-skills/issues)
 
@@ -20,15 +20,15 @@
 
 ## 中文
 
-七个可组合的 Agent Skills，覆盖**角色提示词 → 动作提示词 → GAM 客户端处理 → Godot 4 导入**。可以从创意开始，也可以直接接着已有角色图、视频或 PNG 帧序列继续制作。
+八个可组合的 Agent Skills，覆盖**角色提示词 → 动作提示词 → GAM 客户端处理 → Godot 4 导入**。可以从创意开始，也可以直接接着已有角色图、视频或 PNG 帧序列继续制作。
 
 Skills 提供指导、客户端操作与导出脚本；抽帧、去背景、对齐和裁剪由 [GAM 桌面应用](https://github.com/hyhy111/game-assets-maker) 完成。**本地处理无需登录或积分，在线 AI 生成按所选服务计费。**
 
-[安装](#一分钟安装) · [选择 Skill](#七个-skills怎么选) · [对话示例](#直接复制开工) · [使用前提](#使用前提与常见问题) · [维护](#开发与维护--development-and-maintenance)
+[安装](#一分钟安装) · [选择 Skill](#八个-skills怎么选) · [对话示例](#直接复制开工) · [使用前提](#使用前提与常见问题) · [维护](#开发与维护--development-and-maintenance)
 
 ### 一分钟安装
 
-安装工具需要 **Node.js/npm**。选择你的 Agent，安装全部七个 Skills：
+安装工具需要 **Node.js/npm**。选择你的 Agent，安装全部八个 Skills：
 
 ```bash
 # Codex
@@ -43,19 +43,20 @@ npx skills add hyhy111/gam-skills -g --skill "*"
 
 Cursor、OpenCode、Gemini CLI、GitHub Copilot、Cline 等 Agent 的安装选项见 [Skills CLI 支持列表](https://github.com/vercel-labs/skills#supported-agents)。只写提示词可以直接开始；需要操作客户端时，先[安装并打开 GAM](https://github.com/hyhy111/game-assets-maker/releases/latest)。
 
-### 七个 Skills，怎么选
+### 八个 Skills，怎么选
 
 | 你想做什么 | 使用哪个 Skill | 会得到什么 |
 | --- | --- | --- |
 | 把角色想法写清楚 | [`gam-pic-prompt`](gam-pic-prompt/SKILL.md) | 明确主体、视角、画风与抠图底色的图片提示词。 |
 | 让角色待机、行走、攻击 | [`gam-video-prompt`](gam-video-prompt/SKILL.md) | 继承角色首帧、描述动作与终态的视频提示词。 |
 | 让 Agent 做出角色或动画 | [`gam-workflow`](gam-workflow/SKILL.md) | 无人值守做到透明序列帧，完成后再询问是否导出 Godot。 |
-| 统一角色所有动作的颜色 | [`gam-color-calibration`](gam-color-calibration/SKILL.md) | 整组 LAB 校准、保留 Alpha / offset 与同步 HTML 预览。 |
+| 统一角色所有动作的颜色 | [`gam-color-calibration`](gam-color-calibration/SKILL.md) | 单张参考帧的局部调色板匹配、保留 Alpha / offset 与同步 HTML 预览。 |
+| 拆分图层并校准原画布位置 | [`gam-layer-decomposition`](gam-layer-decomposition/SKILL.md) | 离线复位或授权后直连方舟 Seedream 5.5。ForFuner AI 暂未支持拆层。 |
 | 想一步一步做或查询参数 | [`gam-guide`](gam-guide/SKILL.md) | 带着做到透明序列帧；参数、账号和故障按需解释。 |
 | 让 Agent 操作 GAM | [`gam-cli`](gam-cli/SKILL.md) | 填写草稿、打开页面、查询任务、执行本地处理与裁剪。 |
 | 把最终素材放进 Godot | [`gam-export`](gam-export/SKILL.md) | PNG、逐帧偏移和音效对应的 Godot 4 资源与预览场景。 |
 
-需要 Agent 无人值守做到透明序列帧时，用 `gam-workflow`。想一步一步跟着做到序列帧时，用 `gam-guide`。Godot 导出是帧目录交付之后的可选项。
+两个入口沿用[共同制作规则](gam-workflow/references/production-rules.md)。`gam-workflow` 按本轮预算自动验收，`gam-guide` 逐次确认付费生成并展示各阶段结果，用户可以调整选帧。默认交付步骤 03 的透明帧，按需裁剪或导出 Godot。
 
 ### 直接复制开工
 
@@ -82,7 +83,7 @@ Cursor、OpenCode、Gemini CLI、GitHub Copilot、Cline 等 Agent 的安装选�
 | 起点 | 接下来的路径 |
 | --- | --- |
 | 只有创意 | `gam-workflow` 先制作角色图，有指定动作时继续制作动作。 |
-| 已有视频 / GAM 项目 | `gam-workflow` + `gam-cli` → 抽帧、去背景、挖孔对齐 → 裁剪。 |
+| 已有视频 / GAM 项目 | `gam-workflow` + `gam-cli` → 抽帧、去背景、后处理 → 按需裁剪。 |
 | 已有 PNG 帧序列 | `gam-export` → Godot 4 动画配置与预览场景。 |
 
 裁剪结果可包含 PNG、`_frame_data.json` 和 `_audio_timeline.json`。导入时保留偏移与音频文件，避免逐帧紧致裁剪后出现抖动或丢失音效。普通统一画布 PNG 序列也可导入；缺少 FPS 信息时先确定播放速度。
@@ -106,13 +107,13 @@ Godot 输出包括 `Resources/Animations/<prefix>/` 下的动画配置、`Scenes
 
 ## English
 
-Seven composable agent skills for **character prompts → motion prompts → GAM desktop processing → Godot 4 import**. Start from an idea, a character image, a video, or an existing PNG animation sequence.
+Eight composable agent skills for **character prompts → motion prompts → GAM desktop processing → Godot 4 import**. Start from an idea, a character image, a video, or an existing PNG animation sequence.
 
 Skills provide guidance, client operations, and an export script. The [GAM desktop app](https://github.com/hyhy111/game-assets-maker) performs frame extraction, background removal, alignment, and trimming. **Local processing requires no login or credits; online AI generation is billed by the selected service.**
 
 ### Install
 
-The installer requires **Node.js/npm**. Choose the command for your agent to install all seven skills:
+The installer requires **Node.js/npm**. Choose the command for your agent to install all eight skills:
 
 ```bash
 # Codex
@@ -134,12 +135,13 @@ See the [Skills CLI supported agents](https://github.com/vercel-labs/skills#supp
 | [`gam-pic-prompt`](gam-pic-prompt/SKILL.md) | Character image prompts with a clear viewpoint, style, and a solid background chosen for matting. |
 | [`gam-video-prompt`](gam-video-prompt/SKILL.md) | Idle, walk, attack, and other motion prompts based on a character frame. |
 | [`gam-workflow`](gam-workflow/SKILL.md) | Make transparent frame sequences in one unattended run, then ask whether to export to Godot. |
-| [`gam-color-calibration`](gam-color-calibration/SKILL.md) | Role-wide LAB color calibration with preserved alpha / offsets and a synchronized HTML preview. |
+| [`gam-color-calibration`](gam-color-calibration/SKILL.md) | Single-frame local palette matching with preserved alpha / offsets and a synchronized HTML preview. |
+| [`gam-layer-decomposition`](gam-layer-decomposition/SKILL.md) | Restore and register layers offline or split via Ark Seedream 5.5 with authorization. ForFuner AI does not yet support splitting. |
 | [`gam-guide`](gam-guide/SKILL.md) | Make transparent frame sequences step by step. Parameter, account, and troubleshooting details stay on demand. |
 | [`gam-cli`](gam-cli/SKILL.md) | Draft editing, navigation, task queries, local processing, and trimming. |
 | [`gam-export`](gam-export/SKILL.md) | Importing PNG frames, trim offsets, and audio into Godot 4 resources and a preview scene. |
 
-Use `gam-workflow` for an unattended run to transparent frames, and `gam-guide` to follow each step. Godot export is optional after the frame directories exist.
+Both modes follow the same [production rules](gam-workflow/references/production-rules.md). `gam-workflow` reviews results within the approved budget. `gam-guide` requests approval for each generation and shows the selected frames for review. Both deliver transparent frames after step 03, with trimming and Godot export on request.
 
 ### Try it
 
@@ -167,7 +169,7 @@ For app installation and processing, see the [GAM guide](https://github.com/hyhy
 
 ## 开发与维护 / Development and maintenance
 
-本仓库独立维护，也作为客户端的 `.agents/skills` 子模块使用。目录中直接包含七个 `gam-*` Skill，其脚本、参考资料与 Godot 资源随 Skill 一起分发。
+本仓库独立维护，也作为客户端的 `.agents/skills` 子模块使用。目录中直接包含八个 `gam-*` Skill，其脚本、参考资料与 Godot 资源随 Skill 一起分发。
 
 This repository is maintained independently and checked out at the client's `.agents/skills` submodule path. Supporting scripts, references, and Godot assets ship with their skills.
 

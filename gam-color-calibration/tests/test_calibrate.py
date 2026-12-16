@@ -85,15 +85,52 @@ class CalibrationTests(unittest.TestCase):
             source = calibration.read_image(self.walk / name)
             output = calibration.read_image(self.output / "walk-e" / name)
             self.assertTrue(np.array_equal(source[..., 3], output[..., 3]))
-        reference_stats = calibration.action_statistics(calibration.load_action(self.reference))
-        output_stats = calibration.action_statistics(calibration.load_action(self.output / "walk-e"))
-        self.assertLess(np.linalg.norm(output_stats[0] - reference_stats[0]), 1.0)
-        self.assertLess(float(np.abs(output_stats[1] - reference_stats[1]).mean()), 0.2)
+        report = json.loads((self.output / "calibration.json").read_text(encoding="utf-8"))
+        self.assertEqual(Path(report["reference"]), self.reference / "idle_1.png")
+        self.assertEqual(report["method"], "local_palette")
+        self.assertEqual(report["actions"][0]["target_rgb"], [[140, 120, 100]])
+        middle = calibration.read_image(self.output / "walk-e/walk_2.png")
+        np.testing.assert_array_equal(middle[10, 10], [100, 120, 140, 255])
         self.assertTrue((self.output / "preview.html").is_file())
         self.assertTrue((self.output / "calibration.json").is_file())
         preview_data = (self.output / "preview-data.js").read_text(encoding="utf-8")
         self.assertIn('"maxFrames":3', preview_data)
         self.assertIn('"reference"', preview_data)
+
+    def test_one_reference_file_and_spatial_palette(self):
+        # Identical source colors need separate upper and lower control points.
+        ref = self.input / "reference.png"
+        image = np.full((64, 32, 4), [100, 80, 60, 255], dtype=np.uint8)
+        for name in self.walk.glob("*.png"):
+            calibration.write_image(name, image)
+        image[:32, :, 0] = 85
+        image[32:, :, 0] = 115
+        calibration.write_image(ref, image)
+        self.reference = ref
+        result = self.run_cli()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        frames = [calibration.read_image(f) for f in sorted((self.output / "walk-e").glob("*.png"))]
+        self.assertEqual(len(frames), 3)
+        self.assertLess(frames[0][6, 10, 0], 100)
+        self.assertGreater(frames[0][-6, 10, 0], 100)
+        np.testing.assert_array_equal(frames[0], frames[-1])
+        data = (self.output / "preview-data.js").read_text(encoding="utf-8")
+        reference = json.loads(data.split(" = ", 1)[1].rstrip(";\n"))["reference"]["frames"]
+        self.assertEqual([frame["name"] for frame in reference], [ref.name])
+        self.assertEqual(reference[0]["offset"]["y"], 32)
+
+    def test_16_bit_rgb_and_transparent_payload(self):
+        source = np.full((12, 20, 4), [10000, 20000, 30000, 65535], dtype=np.uint16)
+        source[0, :, 3] = 0
+        for name in self.walk.glob("*.png"):
+            calibration.write_image(name, source)
+        ref = self.reference / "ref.png"
+        calibration.write_image(ref, source[:, :, :3] + 1000)
+        calibration.calibrate(self.input, ref, self.output, 1, 8, set())
+        result = calibration.read_image(self.output / "walk-e/walk_1.png")
+        self.assertEqual(result.dtype, np.uint16)
+        np.testing.assert_array_equal(result[0], source[0])
+        np.testing.assert_array_equal(result[1:, :, :3], source[1:, :, :3] + 1000)
 
     def test_default_runs_create_separate_directories_and_export_current_result(self):
         first_run = self.run_cli("--strength", "0", use_default_output=True)

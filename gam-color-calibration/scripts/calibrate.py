@@ -43,66 +43,98 @@ def alpha_channel(image):
     return image[:, :, 3] if image.ndim == 3 and image.shape[2] == 4 else None
 
 
-def to_lab(image):
+def visible_pixels(image, *, sample=False):
+    """Return foreground coordinates and height relative to the visible subject."""
     peak = peak_value(image)
-    if image.ndim == 2:
+    if image.ndim != 3 or image.shape[2] not in (3, 4):
         raise ValueError("Grayscale frames are not supported; use RGB or RGBA PNG frames")
-    bgr = image[:, :, :3]
-    if image.dtype == np.uint8:
-        return cv2.cvtColor(bgr, cv2.COLOR_BGR2LAB).astype(np.float32)
-    lab = cv2.cvtColor(bgr.astype(np.float32) / peak, cv2.COLOR_BGR2LAB)
-    lab[:, :, 0] *= 255 / 100
-    lab[:, :, 1:] += 128
-    return lab
-
-
-def from_lab(lab, dtype):
-    peak = int(np.iinfo(dtype).max)
-    np.clip(lab, 0, 255, out=lab)
-    if dtype == np.uint8:
-        return cv2.cvtColor(lab.astype(np.uint8), cv2.COLOR_LAB2BGR)
-    lab[:, :, 0] *= 100 / 255
-    lab[:, :, 1:] -= 128
-    return np.rint(cv2.cvtColor(lab, cv2.COLOR_LAB2BGR) * peak).astype(dtype)
-
-
-def frame_statistics(image):
-    lab = to_lab(image)
     alpha = alpha_channel(image)
-    if alpha is None:
-        pixels = lab.reshape(-1, 3)
-    else:
-        peak = peak_value(image)
-        opaque = alpha > 200 / 255 * peak
-        pixels = lab[opaque] if opaque.any() else lab[alpha > 0]
-    if not pixels.size:
-        return None
-    return pixels.mean(axis=0), pixels.std(axis=0)
+    mask = alpha > 0 if alpha is not None else np.ones(image.shape[:2], bool)
+    if sample and alpha is not None:
+        solid = alpha > 200 / 255 * peak
+        if solid.any():
+            mask = solid
+    y, x = np.nonzero(mask)
+    height = (y - y[0]) / max(1, y[-1] - y[0]) if y.size else y
+    return y, x, height.astype(np.float32)
 
 
-def group_statistics(images):
-    statistics = [stats for image in images if (stats := frame_statistics(image)) is not None]
-    if not statistics:
+def palette(action, *, spatial=True):
+    """Sample frames evenly so long sequences do not require keeping every image."""
+    samples = []
+    limit = max(1, 48000 // len(action["frames"]))
+    for name in action["frames"]:
+        image = read_image(action["directory"] / name)
+        y, x, height = visible_pixels(image, sample=True)
+        if not y.size:
+            continue
+        indices = np.linspace(0, y.size - 1, min(limit, y.size), dtype=int)
+        rgb = image[y[indices], x[indices], :3][:, ::-1].astype(np.float32)
+        rgb *= 255 / peak_value(image)
+        samples.append(np.column_stack((rgb, height[indices] * 65)))
+    if not samples:
         raise ValueError("The reference or action contains no visible pixels")
-    return tuple(np.mean([stats[index] for stats in statistics], axis=0) for index in range(2))
+    data = np.concatenate(samples)
+    # A weak vertical feature separates similar colors on the upper and lower body.
+    cv2.setRNGSeed(42)
+    if len(data) == 1 or (not spatial and np.ptp(data[:, :3], axis=0).max() <= 10):
+        return np.array([[*np.median(data[:, :3], axis=0), .5, 1]], dtype=np.float32)
+    _, labels, centers = cv2.kmeans(
+        data, min(16, len(data)), None, (cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_MAX_ITER, 40, 0.1),
+        3, cv2.KMEANS_PP_CENTERS,
+    )
+    rows = []
+    for i, center in enumerate(centers):
+        group = data[labels.ravel() == i]
+        rows.append([*np.median(group[:, :3], axis=0), center[3] / 65, len(group) / len(data)])
+    return np.array(sorted(rows, key=lambda row: -row[4]), dtype=np.float32)
 
 
-def apply_transform(image, source_stats, reference_stats, strength):
-    if strength == 0:
-        return image.copy()
-    source_mean, source_std = source_stats
-    reference_mean, reference_std = reference_stats
-    lab = to_lab(image)
-    normalized = (lab - source_mean) * (reference_std / (source_std + 1e-6)) + reference_mean
-    matched = lab * (1 - strength) + normalized * strength
-    bgr = from_lab(matched, image.dtype)
-    alpha = alpha_channel(image)
-    if alpha is None:
-        return bgr
+def match_palette(source, reference):
+    # Reward a similar area and vertical position, but keep color the strongest signal.
+    rgb = source[:, None, :3] - reference[None, :, :3]
+    height = source[:, None, 3] - reference[None, :, 3]
+    # A large source region is unlikely to correspond to a tiny accent or outline.
+    area = np.log(source[:, None, 4] / reference[None, :, 4])
+    cost = (rgb ** 2).sum(axis=2) + (height * 80) ** 2 + (area * np.where(area > 0, 34, 16)) ** 2
+    return reference[cost.argmin(axis=1), :3]
+
+
+def apply_transform(image, source, targets, strength):
     result = image.copy()
-    visible = alpha > 0
-    result[visible, :3] = bgr[visible]
+    if not strength:
+        return result
+    y, x, height = visible_pixels(image)
+    scale = 255 / peak_value(image)
+    if len(source) == 1:
+        height.fill(.5)
+    # Bound temporary arrays for large PNGs. All frames use the same control points.
+    for start in range(0, y.size, 65536):
+        part = slice(start, start + 65536)
+        pos = y[part], x[part]
+        rgb = image[pos][:, :3][:, ::-1].astype(np.float32) * scale
+        shift = np.zeros_like(rgb)
+        weights = np.zeros(len(rgb), dtype=np.float32)
+        for point, target in zip(source, targets, strict=True):
+            distance = ((rgb - point[:3]) ** 2).sum(axis=1)
+            weight = np.exp(-0.5 * (distance / 16**2 + ((height[part] - point[3]) / .21) ** 2))
+            weight *= np.sqrt(point[4])
+            weights += weight
+            shift += weight[:, None] * (target - point[:3])
+        # Fade correction away from known colors instead of flattening outlines.
+        mapped = rgb + strength * shift / np.maximum(weights[:, None], .12)
+        result[pos[0], pos[1], :3] = np.rint(np.clip(mapped, 0, 255)[:, ::-1] / scale)
     return result
+
+
+def single_reference(path):
+    if path.is_dir():
+        action = load_action(path)
+        path = path / action["frames"][0]
+    if not path.is_file() or path.suffix.lower() != ".png":
+        raise ValueError(f"Expected a single reference PNG: {path}")
+    return {"name": path.stem, "directory": path.parent, "frames": [path.name], "metadata": None}
+
 
 
 def safe_frame_name(value):
@@ -130,11 +162,11 @@ def load_action(directory):
     return {"name": directory.name, "directory": directory, "frames": names, "metadata": metadata}
 
 
-def discover_actions(root):
+def discover_actions(root, reference_path=None):
     root = root.resolve()
     if not root.is_dir():
         raise ValueError(f"Input directory does not exist: {root}")
-    if any(path.is_file() and path.suffix.lower() == ".png" for path in root.iterdir()):
+    if any(path.is_file() and path.suffix.lower() == ".png" and path != reference_path for path in root.iterdir()):
         return [load_action(root)]
     directories = [
         path
@@ -142,13 +174,11 @@ def discover_actions(root):
         if path.is_dir() and any(child.is_file() and child.suffix.lower() == ".png" for child in path.iterdir())
     ]
     directories.sort(key=lambda path: natural_key(path.name))
+    if not directories and reference_path is not None and reference_path.parent == root:
+        return [load_action(root)]
     if not directories:
         raise ValueError(f"No action directories with PNG frames found: {root}")
     return [load_action(directory) for directory in directories]
-
-
-def action_statistics(action):
-    return group_statistics([read_image(action["directory"] / name) for name in action["frames"]])
 
 
 def frame_layout(action, name, image):
@@ -157,7 +187,7 @@ def frame_layout(action, name, image):
     frame_metadata = None
     if metadata is not None:
         frame_metadata = next(frame for frame in metadata["frames"] if frame["output_name"] == name)
-    offset = frame_metadata.get("offset", {"x": 0, "y": 0}) if frame_metadata else {"x": 0, "y": 0}
+    offset = frame_metadata.get("offset", {"x": 0, "y": 0}) if frame_metadata else {"x": 0, "y": height / 2}
     original_size = metadata.get("original_size") if metadata else None
     original_width = int(original_size["width"]) if original_size else width
     original_height = int(original_size["height"]) if original_size else height
@@ -184,12 +214,17 @@ def copy_support_files(action, destination):
 
 
 def build_preview(actions, reference, output, fps):
-    reference_images = [read_image(reference["directory"] / name) for name in reference["frames"]]
-    reference_frames = []
-    for name, image in zip(reference["frames"], reference_images, strict=True):
-        relative = Path("_preview") / "reference" / name
-        write_image(output / relative, image)
-        reference_frames.append({"name": name, "path": relative.as_posix(), **frame_layout(reference, name, image)})
+    name = reference["frames"][0]
+    image = read_image(reference["directory"] / name)
+    relative = Path("_preview") / "reference" / name
+    write_image(output / relative, image)
+    layout = frame_layout(reference, name, image)
+    alpha = alpha_channel(image)
+    if alpha is not None:
+        left, _, width, _ = cv2.boundingRect((alpha > 0).astype(np.uint8))
+        layout["visibleWidth"] = width
+        layout["offset"]["x"] = left + width / 2 - image.shape[1] / 2
+    reference_frames = [{"name": name, "path": relative.as_posix(), **layout}]
     reference_data = {
         "label": f"{reference['name']} 基准",
         "originalWidth": reference_frames[0]["originalWidth"],
@@ -256,48 +291,48 @@ def calibrate(input_root, reference_root, output_root, strength, fps, skipped):
         raise ValueError("Strength must be between 0 and 1")
     if fps <= 0 or not np.isfinite(fps):
         raise ValueError("FPS must be positive")
-    actions = discover_actions(input_root)
-    reference = load_action(reference_root)
-    reference_stats = action_statistics(reference)
+    reference = single_reference(reference_root)
+    reference_path = reference["directory"] / reference["frames"][0]
+    actions = discover_actions(input_root, reference_path)
+    reference_palette = palette(reference, spatial=False)
     output_root.parent.mkdir(parents=True, exist_ok=True)
     temporary = Path(tempfile.mkdtemp(prefix=f".{output_root.name}.tmp-", dir=output_root.parent))
     try:
         report = {
-            "reference": str(reference_root),
+            "reference": str(reference_path),
+            "method": "local_palette",
+            "columns": ["red", "green", "blue", "relative_height", "fraction"],
+            "reference_palette": reference_palette.tolist(),
             "strength": strength,
             "fps": fps,
             "actions": [],
         }
         for action in actions:
-            source_stats = action_statistics(action)
+            source_palette = palette(action, spatial=len(reference_palette) > 1)
+            targets = match_palette(source_palette, reference_palette)
             skipped_action = action["name"] in skipped
             action_output = temporary / action["name"]
             action_output.mkdir(parents=True, exist_ok=True)
-            after_images = []
             for name in action["frames"]:
                 source = read_image(action["directory"] / name)
                 result = (
                     source.copy()
-                    if skipped_action
-                    else apply_transform(source, source_stats, reference_stats, strength)
+                    if skipped_action or action["directory"] / name == reference_path
+                    else apply_transform(source, source_palette, targets, strength)
                 )
                 if alpha_channel(source) is not None and not np.array_equal(
                     alpha_channel(result), alpha_channel(source)
                 ):
                     raise AssertionError(f"Alpha changed unexpectedly: {action['name']}/{name}")
                 write_image(action_output / name, result)
-                after_images.append(result)
             copy_support_files(action, action_output)
-            after_stats = group_statistics(after_images)
             report["actions"].append(
                 {
                     "name": action["name"],
                     "frames": len(action["frames"]),
                     "skipped": skipped_action,
-                    "source_mean": source_stats[0].tolist(),
-                    "source_std": source_stats[1].tolist(),
-                    "output_mean": after_stats[0].tolist(),
-                    "output_std": after_stats[1].tolist(),
+                    "source_palette": source_palette.tolist(),
+                    "target_rgb": targets.tolist(),
                 }
             )
         build_preview(actions, reference, temporary, fps)
@@ -313,7 +348,7 @@ def calibrate(input_root, reference_root, output_root, strength, fps, skipped):
 
 def main():
     parser = argparse.ArgumentParser(description="统一同一角色多个动作的颜色，并生成同步 HTML 预览")
-    parser.add_argument("--reference", required=True, help="直接包含基准 PNG 序列的动作目录")
+    parser.add_argument("--reference", required=True, help="单张基准 PNG，传入旧版动作目录时仅取第一帧")
     parser.add_argument("--input", required=True, help="包含多个动作子目录的角色目录，或单个动作目录")
     parser.add_argument("--output", help="新的输出目录，默认在输入目录内新建 color-calibrated 子目录")
     parser.add_argument("--strength", type=float, default=1.0, help="统一强度，0–1，默认 1")
@@ -325,6 +360,8 @@ def main():
     except (OSError, ValueError, KeyError, json.JSONDecodeError) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1
+    report = json.loads((output / "calibration.json").read_text(encoding="utf-8"))
+    print(f"Reference: {report['reference']}")
     print(f"Output: {output}")
     print(f"Preview: {output / 'preview.html'}")
     return 0

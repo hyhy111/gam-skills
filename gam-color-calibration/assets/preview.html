@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>角色级颜色统一预览</title>
+  <title>单帧调色板对比</title>
   <style>
     :root {
       color-scheme: dark;
@@ -133,12 +133,15 @@
       .viewport { height: 240px; }
     }
     @media (prefers-reduced-motion: reduce) { button { transition: none; } }
+    main .animation.large { grid-column: 1 / -1; }
+    main .large .viewport { height: min(70vh, 42vw); }
+    .expand { height: 28px; font-size: 12px; }
   </style>
 </head>
 <body>
   <header class="toolbar">
     <div class="title-group">
-      <h1>角色级颜色统一预览</h1>
+      <h1>单帧调色板对比</h1>
       <div id="status" class="status" role="status" aria-live="polite">正在准备素材…</div>
     </div>
     <div class="controls">
@@ -181,7 +184,7 @@
   <script>
     const data = window.PREVIEW_DATA;
     const groups = [
-      { key: 'reference', label: '基准', className: '' },
+      { key: 'reference', label: '参考帧', className: '' },
       { key: 'source', label: '原始', className: '' },
       { key: 'calibrated', label: '统一后', className: 'calibrated-label' }
     ];
@@ -215,6 +218,7 @@
         section.innerHTML = `
           <div class="animation-header">
             <h2 class="animation-title">${action.label}</h2>
+            <button type="button" class="expand" aria-expanded="false">放大对比</button>
           </div>
           <div class="comparison-grid"></div>
           <div class="animation-timeline">
@@ -222,6 +226,13 @@
             <span class="frame-count" data-frame-count></span>
           </div>
         `;
+        section.querySelector('.expand').onclick = event => {
+          const expanded = section.classList.toggle('large');
+          event.target.textContent = expanded ? '收起' : '放大对比';
+          event.target.setAttribute('aria-expanded', String(expanded));
+          drawAll();
+          section.scrollIntoView({block: 'center'});
+        };
         const comparisonGrid = section.querySelector('.comparison-grid');
         const panels = [];
         for (const group of groups) {
@@ -273,9 +284,10 @@
       context.setTransform(ratio, 0, 0, ratio, 0, 0);
       context.clearRect(0, 0, width, height);
       if (!image) return;
-      const scale = height / action.originalHeight * state.zoom;
+      const span = action.frames.reduce((size, f) => Math.max(size, f.visibleWidth || (f.width + 2 * Math.abs(f.offset.x))), 1);
+      const scale = Math.min((height - 8) / action.originalHeight, (width - 6) / span) * state.zoom;
       const anchorX = width / 2;
-      const anchorY = height * action.anchor.y / action.originalHeight - 7;
+      const anchorY = height / 2 + scale * (action.anchor.y - action.originalHeight / 2);
       const drawWidth = frame.width * scale;
       const drawHeight = frame.height * scale;
       const x = anchorX - frame.offset.x * scale - drawWidth / 2;
