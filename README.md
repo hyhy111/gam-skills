@@ -6,7 +6,7 @@
 
 **From idea to Godot, with your agent.**
 
-[![Skills](https://img.shields.io/badge/Agent_Skills-8-ffbf5e)](#八个-skills怎么选) [![License: MIT](https://img.shields.io/github/license/hyhy111/gam-skills)](LICENSE) [![Godot](https://img.shields.io/badge/Godot-4-478cbf)](gam-export/SKILL.md)
+[![Skills](https://img.shields.io/badge/Agent_Skills-9-ffbf5e)](#九个-skills怎么选) [![License: MIT](https://img.shields.io/github/license/hyhy111/gam-skills)](LICENSE) [![Godot](https://img.shields.io/badge/Godot-4-478cbf)](gam-export/SKILL.md)
 
 [下载 GAM / Get GAM](https://github.com/hyhy111/game-assets-maker/releases/latest) · [客户端 / Desktop app](https://github.com/hyhy111/game-assets-maker) · [反馈 / Issues](https://github.com/hyhy111/gam-skills/issues)
 
@@ -20,15 +20,15 @@
 
 ## 中文
 
-八个可组合的 Agent Skills，覆盖**角色提示词 → 动作提示词 → GAM 客户端处理 → Godot 4 导入**。可以从创意开始，也可以直接接着已有角色图、视频或 PNG 帧序列继续制作。
+九个可组合的 Agent Skills，覆盖**角色提示词 → 动作提示词 → GAM 客户端处理 → Godot 4 导入**。可以从创意开始，也可以直接接着已有角色图、视频或 PNG 帧序列继续制作。
 
 Skills 提供指导、客户端操作与导出脚本；抽帧、去背景、对齐和裁剪由 [GAM 桌面应用](https://github.com/hyhy111/game-assets-maker) 完成。**本地处理无需登录或积分，在线 AI 生成按所选服务计费。**
 
-[安装](#一分钟安装) · [选择 Skill](#八个-skills怎么选) · [对话示例](#直接复制开工) · [使用前提](#使用前提与常见问题) · [维护](#开发与维护--development-and-maintenance)
+[安装](#一分钟安装) · [选择 Skill](#九个-skills怎么选) · [对话示例](#直接复制开工) · [使用前提](#使用前提与常见问题) · [维护](#开发与维护--development-and-maintenance)
 
 ### 一分钟安装
 
-安装工具需要 **Node.js/npm**。选择你的 Agent，安装全部八个 Skills：
+使用下列 `npx` 命令添加 Skills 需要 **Node.js/npm**。如果没有 Node.js，也可直接将完整的 [`gam-install`](gam-install/) 目录复制到 Agent 的 Skills 目录。安装客户端时会按需使用临时 Node.js，成功或失败后自动清理。
 
 ```bash
 # Codex
@@ -41,12 +41,13 @@ npx skills add hyhy111/gam-skills -g -a claude-code --skill "*"
 npx skills add hyhy111/gam-skills -g --skill "*"
 ```
 
-Cursor、OpenCode、Gemini CLI、GitHub Copilot、Cline 等 Agent 的安装选项见 [Skills CLI 支持列表](https://github.com/vercel-labs/skills#supported-agents)。只写提示词可以直接开始；需要操作客户端时，先[安装并打开 GAM](https://github.com/hyhy111/game-assets-maker/releases/latest)。
+Cursor、OpenCode、Gemini CLI、GitHub Copilot、Cline 等 Agent 的安装选项见 [Skills CLI 支持列表](https://github.com/vercel-labs/skills#supported-agents)。只写提示词可以直接开始；需要操作客户端时，可直接说“用 gam-install 帮我安装 GAM”或[手动下载](https://github.com/hyhy111/game-assets-maker/releases/latest)。安装 Skills 不会自动安装客户端。
 
-### 八个 Skills，怎么选
+### 九个 Skills，怎么选
 
 | 你想做什么 | 使用哪个 Skill | 会得到什么 |
 | --- | --- | --- |
+| 下载、安装或升级 GAM 客户端 | [`gam-install`](gam-install/SKILL.md) | 支持 Windows x64 和 Apple Silicon Mac。优先复用 Node.js 18+，分段下载、自动重试并校验安装包和 CLI。 |
 | 把角色想法写清楚 | [`gam-pic-prompt`](gam-pic-prompt/SKILL.md) | 明确主体、视角、画风与抠图底色的图片提示词。 |
 | 让角色待机、行走、攻击 | [`gam-video-prompt`](gam-video-prompt/SKILL.md) | 继承角色首帧、描述动作与终态的视频提示词。 |
 | 让 Agent 做出角色或动画 | [`gam-workflow`](gam-workflow/SKILL.md) | 无人值守做到透明序列帧，完成后再询问是否导出 Godot。 |
@@ -107,13 +108,13 @@ Godot 输出包括 `Resources/Animations/<prefix>/` 下的动画配置、`Scenes
 
 ## English
 
-Eight composable agent skills for **character prompts → motion prompts → GAM desktop processing → Godot 4 import**. Start from an idea, a character image, a video, or an existing PNG animation sequence.
+Nine composable agent skills for **character prompts → motion prompts → GAM desktop processing → Godot 4 import**. Start from an idea, a character image, a video, or an existing PNG animation sequence.
 
 Skills provide guidance, client operations, and an export script. The [GAM desktop app](https://github.com/hyhy111/game-assets-maker) performs frame extraction, background removal, alignment, and trimming. **Local processing requires no login or credits; online AI generation is billed by the selected service.**
 
 ### Install
 
-The installer requires **Node.js/npm**. Choose the command for your agent to install all eight skills:
+The `npx` commands below require **Node.js/npm**. Without Node.js, you can also copy the complete [`gam-install`](gam-install/) folder into your agent’s skills directory. The client installer downloads a temporary Node.js runtime when needed and cleans it up on success or failure.
 
 ```bash
 # Codex
@@ -126,12 +127,13 @@ npx skills add hyhy111/gam-skills -g -a claude-code --skill "*"
 npx skills add hyhy111/gam-skills -g --skill "*"
 ```
 
-See the [Skills CLI supported agents](https://github.com/vercel-labs/skills#supported-agents) for Cursor, OpenCode, Gemini CLI, GitHub Copilot, Cline, and others. [Install and open GAM](https://github.com/hyhy111/game-assets-maker/releases/latest) before client operations.
+See the [Skills CLI supported agents](https://github.com/vercel-labs/skills#supported-agents) for Cursor, OpenCode, Gemini CLI, GitHub Copilot, Cline, and others. Ask “Use gam-install to install GAM” or [download GAM manually](https://github.com/hyhy111/game-assets-maker/releases/latest). Adding skills alone leaves your desktop apps unchanged.
 
 ### Choose a skill
 
 | Skill | Use it for |
 | --- | --- |
+| [`gam-install`](gam-install/SKILL.md) | Install or upgrade GAM on Windows x64 or Apple Silicon macOS. Reuses Node.js 18+ when available, retries failed segments and verifies the installer and CLI. |
 | [`gam-pic-prompt`](gam-pic-prompt/SKILL.md) | Character image prompts with a clear viewpoint, style, and a solid background chosen for matting. |
 | [`gam-video-prompt`](gam-video-prompt/SKILL.md) | Idle, walk, attack, and other motion prompts based on a character frame. |
 | [`gam-workflow`](gam-workflow/SKILL.md) | Make transparent frame sequences in one unattended run, then ask whether to export to Godot. |
@@ -169,7 +171,7 @@ For app installation and processing, see the [GAM guide](https://github.com/hyhy
 
 ## 开发与维护 / Development and maintenance
 
-本仓库独立维护，也作为客户端的 `.agents/skills` 子模块使用。目录中直接包含八个 `gam-*` Skill，其脚本、参考资料与 Godot 资源随 Skill 一起分发。
+本仓库独立维护，也作为客户端的 `.agents/skills` 子模块使用。目录中直接包含九个 `gam-*` Skill，其脚本、参考资料与 Godot 资源随 Skill 一起分发。
 
 This repository is maintained independently and checked out at the client's `.agents/skills` submodule path. Supporting scripts, references, and Godot assets ship with their skills.
 

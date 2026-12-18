@@ -1,0 +1,4 @@
+interface:
+  display_name: "GAM 客户端安装与升级"
+  short_description: "从 GitHub 下载、校验并安装或升级 Windows 和 macOS 版 GAM"
+  default_prompt: "使用 $gam-install 检查本机的 GAM 客户端版本并升级到最新正式版。"
