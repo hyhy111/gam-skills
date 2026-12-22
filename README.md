@@ -51,8 +51,8 @@ Cursor、OpenCode、Gemini CLI、GitHub Copilot、Cline 等 Agent 的安装选�
 | 把角色想法写清楚 | [`gam-pic-prompt`](gam-pic-prompt/SKILL.md) | 明确主体、视角、画风与抠图底色的图片提示词。 |
 | 让角色待机、行走、攻击 | [`gam-video-prompt`](gam-video-prompt/SKILL.md) | 继承角色首帧、描述动作与终态的视频提示词。 |
 | 让 Agent 做出角色或动画 | [`gam-workflow`](gam-workflow/SKILL.md) | 无人值守做到透明序列帧，完成后再询问是否导出 Godot。 |
-| 统一角色所有动作的颜色 | [`gam-color-calibration`](gam-color-calibration/SKILL.md) | 单张参考帧的局部调色板匹配、保留 Alpha / offset 与同步 HTML 预览。 |
-| 拆分图层并校准原画布位置 | [`gam-layer-decomposition`](gam-layer-decomposition/SKILL.md) | 离线复位或授权后直连方舟 Seedream 5.5。ForFuner AI 暂未支持拆层。 |
+| 统一角色所有动作的颜色 | [`gam-color-calibration`](gam-color-calibration/SKILL.md) | 通过 gam-cli 调用 GAM，按单张参考帧预览、调色和裁剪导出。 |
+| 拆分图层并校准原画布位置 | [`gam-layer-decomposition`](gam-layer-decomposition/SKILL.md) | 在 GAM 中用 ForFuner AI 拆层，或通过 `gam-agent` 使用自定义 Key。客户端本地校准位置和缩放。 |
 | 想一步一步做或查询参数 | [`gam-guide`](gam-guide/SKILL.md) | 带着做到透明序列帧；参数、账号和故障按需解释。 |
 | 让 Agent 操作 GAM | [`gam-cli`](gam-cli/SKILL.md) | 填写草稿、打开页面、查询任务、执行本地处理与裁剪。 |
 | 把最终素材放进 Godot | [`gam-export`](gam-export/SKILL.md) | PNG、逐帧偏移和音效对应的 Godot 4 资源与预览场景。 |
@@ -98,7 +98,7 @@ Godot 输出包括 `Resources/Animations/<prefix>/` 下的动画配置、`Scenes
 | 提示词与操作指导 | 安装 Skills 的 Agent；只写提示词不要求启动 GAM。 |
 | 客户端操作与本地处理 | 安装并打开 GAM，允许 Agent 访问本地文件和执行命令；首次去背景按应用提示下载模型。 |
 | Godot 4 导入 | Python **3.10+**、素材目录与 Godot 4 项目。导出脚本只依赖 Python 标准库，Agent 可先检查环境。 |
-| 角色颜色统一 | Python **3.10+**、NumPy、OpenCV 与本地 PNG 序列；处理不需要启动 GAM。 |
+| 角色颜色统一 | 支持 `batch-trim --list-references` 的 GAM、gam-cli 和已有可见透明帧的 GAM 项目。 |
 | 在线 AI 生成 | 在 GAM 配置 ForFuner AI 账号或自定义 Key；填写草稿与提交生成分开，生成前检查当前费用。 |
 
 - **本地素材背景**：当前 GAM 去背流程针对均匀、纯色亮绿背景优化；非绿底效果需要检查，主体中的近似绿色也可能被移除。
@@ -137,8 +137,8 @@ See the [Skills CLI supported agents](https://github.com/vercel-labs/skills#supp
 | [`gam-pic-prompt`](gam-pic-prompt/SKILL.md) | Character image prompts with a clear viewpoint, style, and a solid background chosen for matting. |
 | [`gam-video-prompt`](gam-video-prompt/SKILL.md) | Idle, walk, attack, and other motion prompts based on a character frame. |
 | [`gam-workflow`](gam-workflow/SKILL.md) | Make transparent frame sequences in one unattended run, then ask whether to export to Godot. |
-| [`gam-color-calibration`](gam-color-calibration/SKILL.md) | Single-frame local palette matching with preserved alpha / offsets and a synchronized HTML preview. |
-| [`gam-layer-decomposition`](gam-layer-decomposition/SKILL.md) | Restore and register layers offline or split via Ark Seedream 5.5 with authorization. ForFuner AI does not yet support splitting. |
+| [`gam-color-calibration`](gam-color-calibration/SKILL.md) | Use gam-cli to preview, match colors to a single reference and export cropped frames in GAM. |
+| [`gam-layer-decomposition`](gam-layer-decomposition/SKILL.md) | Split layers with ForFuner AI in GAM or with a custom API key via `gam-agent`. GAM corrects position and scale locally. |
 | [`gam-guide`](gam-guide/SKILL.md) | Make transparent frame sequences step by step. Parameter, account, and troubleshooting details stay on demand. |
 | [`gam-cli`](gam-cli/SKILL.md) | Draft editing, navigation, task queries, local processing, and trimming. |
 | [`gam-export`](gam-export/SKILL.md) | Importing PNG frames, trim offsets, and audio into Godot 4 resources and a preview scene. |
@@ -160,7 +160,7 @@ Provide the actual reference image, video, asset directory, or Godot project pat
 - **Prompts**: an agent with the skills installed; GAM does not need to be running just to write a prompt.
 - **Client operations**: an installed, running GAM app and permission for local commands / file access. Download the background-removal model when the app prompts. The current workflow is optimized for a uniform bright green background.
 - **Godot export**: Python **3.10+** using only its standard library, an asset directory, and a Godot 4 project. The agent can check the Python environment first. Plain PNG sequences work too; retain `_frame_data.json`, `_audio_timeline.json`, and audio files when present.
-- **Role color calibration**: Python **3.10+**, NumPy, OpenCV, and local PNG sequences. GAM does not need to be running.
+- **Role color calibration**: GAM with `batch-trim --list-references`, gam-cli, and GAM projects with visible transparent frames.
 - **AI generation**: use the account or custom key configured in GAM. Preparing a draft does not submit a generation task; direct submission follows the app switch and conversation authorization.
 
 Stable CLI entries are `~/.gam/gam-agent` on macOS and `%USERPROFILE%\.gam\gam-agent.cmd` on Windows after launching the installed app. `GAM_DATA_ROOT` overrides the directory. Keep the client and CLI data roots consistent.

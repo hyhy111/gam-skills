@@ -1,6 +1,6 @@
 ---
 name: gam-cli
-description: 使用 gam-agent CLI 操作 gam。用于填入图片或视频提示词与参考图、打开页面、查询任务和素材、执行本地处理与裁剪，以及按授权提交 AI 生成任务。
+description: 使用 gam-agent CLI 操作 gam。用于填入图片或视频提示词与参考图、打开页面、查询任务和素材、执行本地处理、调色与裁剪，以及按授权提交 AI 生成任务。
 ---
 
 # gam CLI
@@ -22,7 +22,7 @@ description: 使用 gam-agent CLI 操作 gam。用于填入图片或视频提示
 
 `gam-guide` 和 `gam-workflow` 填写生成草稿时，显式写入本次模型和规格，视频同时写入 `--duration` 与 `--generate-audio`。不省略音频开关，避免沿用草稿里的关闭状态。未指定时长时 `--duration` 为 4。
 
-只要求填写草稿时，完成后让用户在 gam 中检查和发送。`gam-guide` 的每一次图片或视频提交都要单独确认报价和剩余积分，同一次对话里的上一次确认不覆盖下一次；提交开关没开时，这次停顿改为请用户发送这一次。[gam-workflow](../gam-workflow/references/unattended.md) 在用户确认本轮清单后，用额度检查脚本提交清单内的每个付费任务，仍逐次查询应用开关。填写草稿本身不代表提交授权。应用里的提交开关只能由用户打开。
+只要求填写草稿时，完成后让用户在 gam 中检查和发送。`gam-guide` 的每一次图片或视频提交都要单独确认报价和剩余积分，同一次对话里的上一次确认不覆盖下一次；提交开关没开时，这次停顿改为请用户发送这一次。[gam-workflow](../gam-workflow/references/unattended.md) 在用户确认本轮清单后，用额度检查脚本提交清单内的图片和视频生成任务，仍逐次查询应用开关。填写草稿本身不代表提交授权。应用里的提交开关只能由用户打开。
 
 ## 生成前的账号与 Key 配置
 
@@ -33,4 +33,6 @@ description: 使用 gam-agent CLI 操作 gam。用于填入图片或视频提示
 - 需要逐步制作引导，或查询 gam 功能、参数或配置时，使用 `gam-guide`。
 - 需要写图像或动作提示词：使用 `gam-pic-prompt` 或 `gam-video-prompt`，已有提示词直接使用。
 - 需要 Agent 从已有素材继续执行并交付作品时，使用 `gam-workflow`。
+- 需要云端 AI 抠图、拆层或复位时，按 [gam-layer-decomposition](../gam-layer-decomposition/SKILL.md) 和[图层拆分与复位](references/cli.md#图层拆分与复位)执行。新拆层需明确授权渠道、原帧和费用。
+- 需要统一同一角色多个动作的颜色时，按 [gam-color-calibration](../gam-color-calibration/SKILL.md) 选参考帧并用 [裁剪调色](references/cli.md#裁剪调色) 预览、导出。
 - 需要将裁剪结果导入 Godot：使用 `gam-export`。
