@@ -34,8 +34,7 @@ powershell.exe -NoProfile -NonInteractive -File "C:\path to\gam-install\scripts\
 - 安装或升级须有用户授权。“帮我安装 GAM”已授权安装最新版。只问版本、下载或制作素材时，不能据此安装或升级。安装 Skills 本身不会安装客户端。
 - 默认取最新正式版。指定版本时给 check、download、install 或 update 加 `--version 1.0.5` 等精确版本。install 可以将旧版升至目标版本，update 要求已有安装。相同版本不重装，禁止降级。用户不想启动时省略 `--launch`。
 - 自动识别 Windows 当前用户的 Inno Setup 安装位置，macOS 检查 /Applications 和 ~/Applications。其他位置或多份副本先核对路径，不要覆盖未知目录。保持用户的 GAM_DATA_ROOT 等设置，不移动或清理项目、配置及模型。
-- 下载仅取 hyhy111/game-assets-maker 的对应平台附件，校验大小和 SHA-256。download 在当前目录下创建独立子目录并返回文件路径。校验失败不要运行安装包。网络失败时可提供[官方发布页](https://github.com/hyhy111/game-assets-maker/releases/latest)。
-- 首段确认支持分段后，以每段 4 MiB、最多 8 路并发下载。网络中断、超时等临时错误只重试失败段，最多重试 5 次。若服务器直接返回整包，自动按单路下载。命令失败后清理残包，下一次运行会重新下载。
+- 脚本从[官方发布页](https://github.com/hyhy111/game-assets-maker/releases/latest)下载对应平台的安装包，自动重试、校验大小和 SHA-256，并清理失败的下载。`download` 返回安装包路径。失败时报告脚本错误，校验未通过不得运行安装包。
 - 遇到正在运行的 GAM，请用户保存并退出后继续，勿强制结束进程。安装锁冲突时先确认是否仍在安装，勿直接删除。Windows 缺 WebView2 时安装器需要联网。遇到系统权限或安全提示由用户处理，勿关闭防护或移除隔离属性。
 - macOS 首次打开可能需要在“系统设置 → 隐私与安全性”中批准。若返回 verificationPending 或验证受阻，说明已安装但验证尚未完成。等用户确认应用已成功打开后再执行 verify，勿连续重试或反复安装。macOS 替换失败自动尝试恢复旧版。若安装后验证或启动失败，报告返回的 backup 旧版路径并保留备份。
 - 根据退出码和 JSON 报告版本、安装位置和验证结果。cliVerified 证明随包 CLI 返回预期版本，launchRequested 只表示已请求启动。若需操作客户端，用 gam-cli 检查连接。安装和验证不会提交 AI 任务。

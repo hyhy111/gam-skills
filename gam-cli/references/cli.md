@@ -24,6 +24,25 @@ macOS（shell）：
 
 开发应用使用仓库内 Python 模块入口，与安装版固定入口区分；启动前沿用明确的 `GAM_DATA_ROOT`、`GAM_DATA_MODE`、`GAM_CONFIG`，用 `doctor` 核对根目录。普通源码开发不会注册或覆盖安装版入口。
 
+## 按任务检查能力
+
+运行 `doctor` 核对数据根后，只检查本次所需能力。使用 Python 3.10+ 时，以下命令从本 Skill 目录解析路径。`--cli` 放最后，Windows 传随包 `gam-agent.exe`，源码传绝对 Python 路径及 `-m src.cli.agent`。没有 Python 时直接核对相应子命令的 `--help`，普通 CLI 操作无需安装额外依赖。
+
+```sh
+python3 "<gam-cli>/scripts/capabilities.py" trim calibrate --cli "<gam-agent>"
+python3 "<gam-cli>/scripts/capabilities.py" video quote concurrency --cli "<gam-agent>"
+```
+
+只调用帮助。退出码 1 时逐项看 `supported`、`missing` 和 `fallback`，保留可用步骤。帮助可用仍需以运行中应用回执验证。无法访问入口时先排查路径与权限。升级需用户授权，不能为补齐能力擅自切换到另一套客户端。
+
+| 能力 | 缺失时的处理 |
+|---|---|
+| `trim`、`calibrate` | 普通裁剪与调色分别检查。缺调色参数时保留原结果，不静默导出原色 |
+| `restore`、`split` | 保留原帧和已有图层，缺复位能力不重新拆层，缺拆层命令不切换付费渠道 |
+| `draft` | 只在帮助列出 `--patch-json` 时使用旧补丁，否则提供文本。按本次具体字段再查帮助 |
+| `quote`、`concurrency` | 缺余额或报价暂停平台付费提交。仅缺并行数时一次保留一个未结束任务 |
+| `image`、`video` | 检查无人值守的 `--expected-source` 和开关查询。缺失时可填草稿，暂停无人值守提交。此开关不会改变用户选择的计费渠道 |
+
 ## 界面导航与请求回执
 
 应用运行时使用 `gam-agent ui navigate --target settings` 打开设置。`--target` 支持 projects、project-create、editor、batch-trim、image-create、video-create、image-detail、video-detail、settings。
@@ -95,7 +114,7 @@ gam-agent draft patch --kind image --prompt '角色设定图' --reference-image 
 
 `gam-agent step get --project 角色/动作 --step 1` 读取保存值。`gam-agent step set --project 角色/动作 --step 1 --param start_frame=2 --param end_frame=8` 只保存明确参数；应用在线同步目标编辑器，离线返回 ui_sync=not_running。
 
-`gam-agent step execute --project 角色/动作 --step 1 --param frame_interval=2` 在应用共享实例中创建处理任务，返回 task_id、params_used 和 output_dir。先查回执是否已保存及同步，再用 `gam-agent step status --task-id 任务ID` 等到 completed；pending 或 running 只表示已接受，failed／cancelled 要保留错误和目录证据。步骤 2／3 的字段见参数表。旧 step run 在线走相同任务入口；离线保留同步执行路径。
+`gam-agent step execute --project 角色/动作 --step 1 --param frame_interval=2` 在应用共享实例中创建处理任务，返回 task_id、params_used 和 output_dir。先查回执是否已保存及同步，再用 `gam-agent step status --task-id 任务ID` 等到 completed；pending 或 running 只表示已接受，failed／cancelled 要保留错误和目录证据。各步骤字段见[三步处理参数](../../gam-guide/references/manual.md#三步处理参数)。旧 step run 在线走相同任务入口；离线保留同步执行路径。
 
 ## 图层拆分与复位
 

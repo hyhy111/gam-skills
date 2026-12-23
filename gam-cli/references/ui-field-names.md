@@ -11,7 +11,7 @@
 | `resolution` | `--resolution` | 分辨率 | Resolution | `seedream.create.resolution` |
 | `ratio` | `--ratio` | 宽高比 | Aspect Ratio | `seedream.create.ratio` |
 | `count` | `--count` | 生成数量 | Image Count | `seedream.create.count` |
-| `reference_image` | `--reference-image` / `--clear-reference-image` | 参考图 | Reference Image | `seedream.create.referenceImage` |
+| `reference_image` | `--reference-image` / `--clear-reference-image` | 参考图 | Reference Image（卡片：Reference） | `seedream.create.referenceImage` / `referenceImageShort` |
 
 ## 视频生成
 

@@ -10,7 +10,7 @@ compatibility: macOS 或 Windows，需支持 batch-trim --list-references 的 GA
 
 ## 确定动作与参考帧
 
-1. 按 gam-cli 的固定入口运行 `doctor` 和 `batch-trim --help`，核对项目根与调色选项。旧版缺少选项时说明需要升级，保留原始结果。不要去掉调色参数重试。
+1. 按 [CLI 能力检查](../gam-cli/references/cli.md#按任务检查能力) 核对 `calibrate`，使用固定入口运行 `doctor` 和 `batch-trim --help`，核对项目根与调色选项。旧版缺少选项时说明需要升级，保留原始结果。不要去掉调色参数重试。
 2. 用 `roles` 和 `animations --role "Yun"` 查询实际项目 ID。沿用上游已确认的角色、动作、参考图和裁剪方式。只选择本次要交付的同一角色的动作。已有裁剪目录要先对应回原项目，避免重复裁剪已有结果。
 3. 列出参考图，查看回执中的实际图片。以下示例的命令、项目 ID、文件名均需按当前环境和回执替换。
 

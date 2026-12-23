@@ -18,7 +18,7 @@ description: 使用 GAM 拆分背景底图和透明前景，或将已有图层�
 
 ## 核对 CLI 入口
 
-macOS 默认使用 `~/.gam/gam-agent`，Windows PowerShell 使用 `& "$env:USERPROFILE\.gam\gam-agent.cmd"`。设置了 `GAM_DATA_ROOT` 时优先使用其下的入口；显式指定了 `GAM_AGENT` 时使用该入口。运行 `doctor` 和目标子命令的 `--help`，核对数据目录及命令支持情况。缺少命令时升级客户端。下文将 `gam-agent` 替换为已核实的入口，文件和目录使用绝对路径，每帧使用独立的新输出目录。
+macOS 默认使用 `~/.gam/gam-agent`，Windows PowerShell 使用 `& "$env:USERPROFILE\.gam\gam-agent.cmd"`。设置了 `GAM_DATA_ROOT` 时优先使用其下的入口；显式指定了 `GAM_AGENT` 时使用该入口。运行 `doctor` 和目标子命令的 `--help`，核对数据目录及命令支持情况。按 [CLI 能力检查](../gam-cli/references/cli.md#按任务检查能力) 分别核对 `restore` 或 `split`。缺少命令时保留原始结果，说明升级选项，不改用其他收费操作。下文将 `gam-agent` 替换为已核实的入口，文件和目录使用绝对路径，每帧使用独立的新输出目录。
 
 ## 自定义 Key 拆层
 

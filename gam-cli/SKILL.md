@@ -14,7 +14,7 @@ description: 使用 gam-agent CLI 操作 gam。用于填入图片或视频提示
 ## 执行与验证
 
 1. 先按 [固定 CLI 入口](references/cli.md#固定-cli-入口) 查找用户数据目录下的启动入口：macOS 为 `~/.gam/gam-agent`，Windows 为 `%USERPROFILE%\.gam\gam-agent.cmd`；明确设置 `GAM_DATA_ROOT` 时先查该目录。直接使用入口的绝对路径执行 `doctor` 和目标子命令的 `--help`，无需先检查 PATH。固定入口缺失或失效时再查已知安装目录，具体回退见参考文档。源码开发环境使用仓库内的 Python：Windows 为 `.venv/Scripts/python.exe -m src.cli.agent`，macOS 为 `.venv/bin/python -m src.cli.agent`。按当前运行环境选择入口，沿用明确的 `GAM_DATA_ROOT`、`GAM_DATA_MODE` 和 `GAM_CONFIG`，核对 CLI 与应用的数据及项目根一致。
-2. 执行前阅读 [references/cli.md](references/cli.md) 中对应操作的说明。界面导航、草稿和直接生成需要运行中的应用；连接或项目根不匹配时先诊断，再执行目标操作。
+2. 先[按任务检查能力](references/cli.md#按任务检查能力)，只暂停受影响的步骤。执行前阅读 [references/cli.md](references/cli.md) 中对应操作的说明。界面导航、草稿和直接生成需要运行中的应用；连接或项目根不匹配时先诊断，再执行目标操作。
 3. 普通图片或视频草稿直接用 `draft patch --kind image|video` 写入本次明确的字段，按[草稿与历史复用](references/cli.md#草稿与历史复用)使用独立参数或旧版 JSON 补丁，并以回执核对写入结果。只有内容依赖旧值时才预读，只有已应用但回执缺少核对字段时才补读。临时提示词或 JSON 文件用完后清理。
 4. 对其他操作检查实际回执。异步处理跟踪 `task_id` 到终态；超时或无回执时用原 `request_id` 查询，再决定下一步。请求、持久化、界面同步与素材质量分别报告，画面质量需要查看真实媒体。
 

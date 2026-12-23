@@ -47,7 +47,7 @@ Cursor、OpenCode、Gemini CLI、GitHub Copilot、Cline 等 Agent 的安装选�
 
 | 你想做什么 | 使用哪个 Skill | 会得到什么 |
 | --- | --- | --- |
-| 下载、安装或升级 GAM 客户端 | [`gam-install`](gam-install/SKILL.md) | 支持 Windows x64 和 Apple Silicon Mac。优先复用 Node.js 18+，分段下载、自动重试并校验安装包和 CLI。 |
+| 下载、安装或升级 GAM 客户端 | [`gam-install`](gam-install/SKILL.md) | 支持 Windows x64 和 Apple Silicon Mac。自动校验安装包和随包 CLI。 |
 | 把角色想法写清楚 | [`gam-pic-prompt`](gam-pic-prompt/SKILL.md) | 明确主体、视角、画风与抠图底色的图片提示词。 |
 | 让角色待机、行走、攻击 | [`gam-video-prompt`](gam-video-prompt/SKILL.md) | 继承角色首帧、描述动作与终态的视频提示词。 |
 | 让 Agent 做出角色或动画 | [`gam-workflow`](gam-workflow/SKILL.md) | 无人值守做到透明序列帧，完成后再询问是否导出 Godot。 |
@@ -87,7 +87,7 @@ Cursor、OpenCode、Gemini CLI、GitHub Copilot、Cline 等 Agent 的安装选�
 | 已有视频 / GAM 项目 | `gam-workflow` + `gam-cli` → 抽帧、去背景、后处理 → 按需裁剪。 |
 | 已有 PNG 帧序列 | `gam-export` → Godot 4 动画配置与预览场景。 |
 
-裁剪结果可包含 PNG、`_frame_data.json` 和 `_audio_timeline.json`。导入时保留偏移与音频文件，避免逐帧紧致裁剪后出现抖动或丢失音效。普通统一画布 PNG 序列也可导入；缺少 FPS 信息时先确定播放速度。
+裁剪结果中的 `_animation.json` 记录每个动作的播放 FPS，无音效时也应保留。其他文件可包含 PNG、`_frame_data.json` 和 `_audio_timeline.json`。导入时保留偏移与音频文件，避免逐帧紧致裁剪后出现抖动或丢失音效。普通统一画布 PNG 序列也可导入；缺少 FPS 信息时先确定播放速度。
 
 Godot 输出包括 `Resources/Animations/<prefix>/` 下的动画配置、`Scenes/Animator/<prefix>.tscn` 预览场景，以及配套播放脚本。详见 [`gam-export`](gam-export/SKILL.md)。
 
@@ -133,7 +133,7 @@ See the [Skills CLI supported agents](https://github.com/vercel-labs/skills#supp
 
 | Skill | Use it for |
 | --- | --- |
-| [`gam-install`](gam-install/SKILL.md) | Install or upgrade GAM on Windows x64 or Apple Silicon macOS. Reuses Node.js 18+ when available, retries failed segments and verifies the installer and CLI. |
+| [`gam-install`](gam-install/SKILL.md) | Install or upgrade GAM on Windows x64 or Apple Silicon macOS. Verifies the installer and bundled CLI. |
 | [`gam-pic-prompt`](gam-pic-prompt/SKILL.md) | Character image prompts with a clear viewpoint, style, and a solid background chosen for matting. |
 | [`gam-video-prompt`](gam-video-prompt/SKILL.md) | Idle, walk, attack, and other motion prompts based on a character frame. |
 | [`gam-workflow`](gam-workflow/SKILL.md) | Make transparent frame sequences in one unattended run, then ask whether to export to Godot. |
@@ -159,7 +159,7 @@ Provide the actual reference image, video, asset directory, or Godot project pat
 
 - **Prompts**: an agent with the skills installed; GAM does not need to be running just to write a prompt.
 - **Client operations**: an installed, running GAM app and permission for local commands / file access. Download the background-removal model when the app prompts. The current workflow is optimized for a uniform bright green background.
-- **Godot export**: Python **3.10+** using only its standard library, an asset directory, and a Godot 4 project. The agent can check the Python environment first. Plain PNG sequences work too; retain `_frame_data.json`, `_audio_timeline.json`, and audio files when present.
+- **Godot export**: Python **3.10+** using only its standard library, an asset directory, and a Godot 4 project. The agent can check the Python environment first. Plain PNG sequences work too; retain `_animation.json` for the frame rate of each action, along with `_frame_data.json`, `_audio_timeline.json`, and audio files when present.
 - **Role color calibration**: GAM with `batch-trim --list-references`, gam-cli, and GAM projects with visible transparent frames.
 - **AI generation**: use the account or custom key configured in GAM. Preparing a draft does not submit a generation task; direct submission follows the app switch and conversation authorization.
 
