@@ -35,7 +35,8 @@ var _preview_animation: String = ""
 		_update_preview()
 
 ## 播放速度 (每秒帧数)
-@export_range(0.1, 60.0, 0.1) var playback_fps: float = 10.0
+## Zero follows the selected animation's SpriteFrames speed.
+@export_range(0.0, 60.0, 0.1) var playback_fps: float = 0.0
 
 ## 是否正在循环播放
 @export var preview_playing: bool = false:
@@ -83,6 +84,7 @@ func _set(property: StringName, value: Variant) -> bool:
 	if property == &"preview_animation":
 		_stop_audio()
 		_preview_animation = value
+		_frame_timer = 0.0
 		# 切换动画时的逻辑
 		var max_frame = _get_max_frame_count()
 		if _preview_frame >= max_frame:
@@ -156,13 +158,18 @@ func _start_preview():
 func _stop_preview():
 	_stop_audio()
 
-# 编辑器模式下按 playback_fps 推进预览帧
+# A positive override changes only the editor preview.
 func _process_editor(delta: float):
 	if not preview_playing:
 		return
 
+	if _get_max_frame_count() == 0:
+		return
+	var fps := playback_fps if playback_fps > 0.0 else sprite_frames.get_animation_speed(_preview_animation)
+	if fps <= 0.0:
+		return
 	_frame_timer += delta
-	var frame_time = 1.0 / playback_fps
+	var frame_time := 1.0 / fps
 
 	if _frame_timer >= frame_time:
 		_frame_timer -= frame_time

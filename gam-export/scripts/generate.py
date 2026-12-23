@@ -10,7 +10,6 @@ import math
 import os
 import re
 import shutil
-import sys
 from pathlib import Path
 
 SKILL_ROOT = Path(__file__).resolve().parents[1]
@@ -36,21 +35,6 @@ def find_godot_project_root(input_dir: str) -> Path | None:
     return None
 
 
-def ask_yes_no(prompt: str, default: bool = False) -> bool:
-    """Prompt for yes/no in interactive terminals."""
-    if not sys.stdin.isatty():
-        print(f"{prompt} [{'default: yes' if default else 'default: no'}]")
-        return default
-    suffix = "Y/n" if default else "y/N"
-    try:
-        answer = input(f"{prompt} [{suffix}]: ").strip().lower()
-    except EOFError:
-        return default
-    if not answer:
-        return default
-    return answer in {"y", "yes", "是", "需要"}
-
-
 def read_uid(uid_path: Path, fallback: str) -> str:
     """Read a Godot .uid file, falling back to the bundled UID."""
     if uid_path.is_file():
@@ -60,35 +44,38 @@ def read_uid(uid_path: Path, fallback: str) -> str:
     return fallback
 
 
-def ensure_support_scripts(project_root: Path, overwrite_existing: bool | None = None) -> None:
-    """Copy bundled Godot support scripts into Scripts/ when needed."""
-    scripts_dir = project_root / "Scripts"
-    scripts_dir.mkdir(parents=True, exist_ok=True)
-
-    for script_name, uid_name, _uid in SCRIPT_TARGETS:
-        source_script = ASSET_SCRIPTS_DIR / script_name
-        source_uid = ASSET_SCRIPTS_DIR / uid_name
-        target_script = scripts_dir / script_name
-        target_uid = scripts_dir / uid_name
-
-        if not source_script.is_file():
-            print(f"Warning: Missing bundled asset: {source_script}")
+def support_script_changes(project_root: Path, skip: bool, overwrite: bool) -> list[tuple[Path, Path]]:
+    """Check both dependencies before copying any assets into the project."""
+    required = {
+        "animation_config.gd": (
+            r"class_name\s+AnimationConfig\b",
+            r"(?:@export\s+)?var\s+audio_events\b",
+            r"func\s+get_frame_offset\s*\(",
+        ),
+        "sprite_animator.gd": (r"(?:@export\s+)?var\s+animation_configs\b", r"func\s+_trigger_audio\s*\("),
+    }
+    changes = []
+    scripts = project_root / "Scripts"
+    for name, uid, _ in SCRIPT_TARGETS:
+        existing = scripts / name
+        if existing.is_file() and not overwrite:
+            content = existing.read_text(encoding="utf-8-sig")
+            if not all(re.search(r"^" + pattern, content, re.MULTILINE) for pattern in required[name]):
+                raise ValueError(f"Incompatible support script: {existing}; review before --overwrite-scripts")
             continue
-
-        should_copy = True
-        if target_script.exists():
-            if overwrite_existing is None:
-                should_copy = ask_yes_no(f"{target_script} already exists. Overwrite it?", default=False)
-            else:
-                should_copy = overwrite_existing
-
-        if should_copy:
-            shutil.copy2(source_script, target_script)
-            if source_uid.is_file():
-                shutil.copy2(source_uid, target_uid)
-            print(f"Installed support script: {target_script}")
-        else:
-            print(f"Keeping existing support script: {target_script}")
+        if skip:
+            raise ValueError(f"Missing support script: {existing}; omit --skip-scripts to install it")
+        if scripts.is_symlink() or existing.is_symlink() or (existing.exists() and not existing.is_file()):
+            raise ValueError(f"Cannot install support script at {existing}")
+        changes.append((ASSET_SCRIPTS_DIR / name, existing))
+        # A project's existing UID can be referenced by unrelated scenes.
+        target_uid = scripts / uid
+        if not target_uid.exists() and not target_uid.is_symlink():
+            changes.append((ASSET_SCRIPTS_DIR / uid, target_uid))
+    for source, _ in changes:
+        if not source.is_file():
+            raise ValueError(f"Missing bundled asset: {source}")
+    return changes
 
 
 def configure_script_uids(project_root: Path) -> None:
@@ -192,7 +179,17 @@ def discover_animations(input_dir: str, fps: float = 10.0) -> list[dict]:
         audio = json.loads(audio_path.read_text(encoding="utf-8")) if audio_path.exists() else {}
         if audio and audio.get("version") != 1:
             raise ValueError(f"Unsupported audio timeline version: {audio_path}")
-        animation_fps = float(audio.get("animation_fps") or fps)
+        metadata_path = directory / "_animation.json"
+        if metadata_path.is_file():
+            metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+            if not isinstance(metadata, dict) or metadata.get("version") != 1:
+                raise ValueError(f"Unsupported animation metadata: {metadata_path}")
+            rate = metadata.get("animation_fps")
+            if type(rate) not in (int, float) or not 1 <= rate <= 60:
+                raise ValueError(f"Invalid animation FPS: {metadata_path}")
+            animation_fps = float(rate)
+        else:
+            animation_fps = float(audio.get("animation_fps") or fps)
         if not math.isfinite(animation_fps) or animation_fps <= 0:
             raise ValueError(f"Invalid animation FPS: {directory}")
         clips = audio.get("clips", [])
@@ -378,10 +375,12 @@ def main():
     parser.add_argument("input_dir", type=Path)
     parser.add_argument("prefix", nargs="?")
     parser.add_argument("--project", type=Path, help="Target Godot project root")
-    parser.add_argument("--fps", type=float, default=10.0, help="Fallback FPS when no audio manifest exists")
+    parser.add_argument("--fps", type=float, default=10.0, help="Fallback FPS for actions without a saved rate")
     parser.add_argument("--loop", action="append", default=[], help="Additional looping animation name (repeatable)")
-    parser.add_argument("--yes", action="store_true", help="Overwrite generated outputs and support scripts")
-    parser.add_argument("--skip-scripts", action="store_true")
+    parser.add_argument("--yes", action="store_true", help="Overwrite exported assets and generated outputs only")
+    scripts = parser.add_mutually_exclusive_group()
+    scripts.add_argument("--skip-scripts", action="store_true", help="Require existing compatible scripts")
+    scripts.add_argument("--overwrite-scripts", action="store_true", help="Replace support scripts, preserving UIDs")
     args = parser.parse_args()
     source = args.input_dir.resolve()
     if not source.is_dir():
@@ -403,35 +402,23 @@ def main():
     outputs.append(project / "Scenes/Animator" / f"{prefix}.tscn")
     if not args.yes and (any(path.exists() for path in outputs) or (destination != source and destination.exists())):
         parser.error("Output exists; inspect it before explicitly using --yes")
-    for script_name, _, _ in SCRIPT_TARGETS:
-        existing = project / "Scripts" / script_name
-        bundled = ASSET_SCRIPTS_DIR / script_name
-        if (
-            existing.exists()
-            and existing.read_bytes() != bundled.read_bytes()
-            and not args.yes
-            and (
-                not args.skip_scripts
-                or (script_name == "animation_config.gd" and "audio_events" not in existing.read_text())
-                or (script_name == "sprite_animator.gd" and "_trigger_audio" not in existing.read_text())
-            )
-        ):
-            parser.error(
-                f"Support script differs: {existing}; "
-                "review before --yes or provide compatible scripts with --skip-scripts"
-            )
+    try:
+        changes = support_script_changes(project, args.skip_scripts, args.overwrite_scripts)
+    except (OSError, ValueError) as error:
+        parser.error(str(error))
     if destination != source:
         for anim in animations:
             action_dir = destination / anim["directory"]
             action_dir.mkdir(parents=True, exist_ok=True)
             for name in [f["filename"] for f in anim["frames"]] + [c["file"] for c in anim["audio_clips"]]:
                 shutil.copy2(source / anim["directory"] / name, action_dir / name)
-            for name in ("_frame_data.json", "_audio_timeline.json"):
+            for name in ("_animation.json", "_frame_data.json", "_audio_timeline.json"):
                 metadata = source / anim["directory"] / name
                 if metadata.exists():
                     shutil.copy2(metadata, action_dir / name)
-    if not args.skip_scripts:
-        ensure_support_scripts(project, True if args.yes else None)
+    for bundled, target in changes:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(bundled, target)
     os.chdir(project)
     for anim in animations:
         anim["res_directory"] = (destination / anim["directory"]).relative_to(project).as_posix()

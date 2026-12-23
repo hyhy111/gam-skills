@@ -7,7 +7,7 @@ description: 将 gam 的普通 PNG 序列、逐帧裁剪偏移和按帧触发音
 
 将 gam 已处理好的素材导出到 Godot 4，生成动画配置和可播放的预览场景。此 skill 负责导出与 Godot 验证，可作为制作指导 skill 的最后一步。
 
-由 [gam-guide](../gam-guide/SKILL.md) 或 [gam-workflow](../gam-workflow/SKILL.md) 在用户要求导出后交接时，沿用已经给出的调色结果和 Godot 项目。不再另问调色，也不再逐步讲解。FPS 用项目或源视频里的值。使用独立的资源前缀，保持已有工程资源与脚本。下方的调色确认只用于用户直接调用本技能、且上游还没有做过选择的情况。
+由 [gam-guide](../gam-guide/SKILL.md) 或 [gam-workflow](../gam-workflow/SKILL.md) 在用户要求导出后交接时，沿用已经给出的调色结果和 Godot 项目。不再另问调色，也不再逐步讲解。保留各动作保存的播放 FPS。使用独立的资源前缀，保持已有工程资源与脚本。下方的调色确认只用于用户直接调用本技能、且上游还没有做过选择的情况。
 
 ## 场景变换约束
 
@@ -17,9 +17,9 @@ description: 将 gam 的普通 PNG 序列、逐帧裁剪偏移和按帧触发音
 
 1. 确定素材目录与目标 `project.godot`，查看实际动作和全部帧。上游还没有调色结论时，执行[导入前的调色确认](#导入前的调色确认)。然后做[导出前检查](#导出前检查)。检查通过后核对最终素材目录并继续导入。
 2. 有 `_frame_data.json` 时，读取 `output_name`、帧序与 offset；没有时，按文件名的数字自然顺序读取 PNG，偏移为零。普通序列应使用统一画布和对齐位置。不同尺寸但没有偏移数据时，在同一句里说明可能抖动，并写明用户确认对齐方式后就导入。
-3. 有 `_audio_timeline.json` 时，使用其 `animation_fps` 和 `clips[].placement_frame`，关联同目录的 `file`。这些触发帧已经映射到最终导出序列，索引从 0 开始；向用户说明时换算为第几张图片。`source_placement_frame` 仅用于溯源，不再次换算。没有音频清单时仅导出动画，不猜测 WAV 的触发位置。
-4. 从 `gam-guide` 或 `gam-workflow` 进入时，FPS 用项目预览参数或源视频帧率，不再询问。其他情况下没有 FPS 元数据时，询问播放速度并通过 `--fps` 指定。默认 10 FPS 仅是 CLI 回退值，不代表源视频帧率。默认 idle/walk/run 循环，其他动作不循环；按用户意图用 `--loop` 增加循环动作。
-5. 运行本 skill 内的 `scripts/generate.py`。素材在 Godot 项目之外时，复制到 `ArtAssets/<prefix>/`，保留源文件。输出已存在时先检查差异。需要覆盖用户改过的脚本时，在同一句里说明确认后会导入，得到授权再用 `--yes`。不要默认覆盖用户修改过的脚本。`--skip-scripts` 仅用于目标脚本已经兼容 `audio_events` 的项目。
+3. 有 `_audio_timeline.json` 时，使用其 `clips[].placement_frame`，关联同目录的 `file`。这些触发帧已经映射到最终导出序列，索引从 0 开始；向用户说明时换算为第几张图片。`source_placement_frame` 仅用于溯源，不再次换算。没有音频清单时仅导出动画，不猜测 WAV 的触发位置。
+4. 每个动作优先读取 `_animation.json` 的 `animation_fps`，对应 GAM 步骤 02/03 的预览速度。旧素材回退到 `_audio_timeline.json` 的 `animation_fps`，仍缺失才用 `--fps`（默认 10）。多动作需要不同速度但旧目录没有帧率时，从原项目重新裁剪到新目录。不要把源视频帧率当作动作播放速度。默认 idle/walk/run 循环，其他动作不循环；按用户意图用 `--loop` 增加循环动作。
+5. 运行本 skill 内的 `scripts/generate.py`。素材在 Godot 项目之外时，复制到 `ArtAssets/<prefix>/`，保留源文件。输出已存在时先检查差异，确认更新素材和生成物才用 `--yes`。默认复用兼容脚本、补装缺失脚本，`--skip-scripts` 要求两份脚本已存在且通过接口检查。必须替换共享脚本时列出两份脚本的差异，单独取得授权后才用 `--overwrite-scripts`，已有 UID 保留。两类覆盖都获授权时才组合两个开关。旧版导出器没有独立开关时，禁止仅为更新素材使用 `--yes`。
 6. 在 Godot 中打开生成场景：选择动作，检查帧顺序、速度、透明背景、锚点与音效位置，再运行场景。检查首帧音效、循环、动作切换与停止。记录实际完成的验证；无界面的导入和运行不证明画面质量或扬声器出声。
 
 ## 导出前检查
@@ -48,7 +48,7 @@ python3 <skill-dir>/scripts/generate.py <素材目录> <资源前缀> --project 
 python3 <skill-dir>/scripts/generate.py <素材目录> <资源前缀> --project <Godot项目目录> --fps 12 --loop 怒吼
 ```
 
-输入可以是直接包含 PNG 的动作目录，也可以包含若干动作子目录。仅复制被使用的 PNG、音效和两种元数据，不复制工程缓存或源视频。缺失帧、缺失音频、越界触发帧或重复动作名会报错，修复后再运行。
+输入可以是直接包含 PNG 的动作目录，也可以包含若干动作子目录。仅复制被使用的 PNG、音效和动作、偏移、音频元数据，不复制工程缓存或源视频。缺失帧、缺失音频、越界触发帧或重复动作名会报错，修复后再运行。
 
 ## Godot 输出与控制
 
@@ -59,4 +59,4 @@ python3 <skill-dir>/scripts/generate.py <素材目录> <资源前缀> --project 
 
 运行时用 `play_with_offset(动作名)` 播放，`stop_with_offset()` 停止，`pause_with_audio()` 暂停。停止、暂停、切换动作或播放结束时停止当前音效；循环时每轮按帧触发，同帧多音效可重叠。直接调用原生 pause/stop 的状态会在下一次 process 检测；需要同步停止音效时用上述包装方法。反向播放只应用偏移，不触发音效。
 
-编辑器预览使用 preview_animation、preview_frame、preview_playing、playback_fps。手动逐帧检查保持静音，启用播放时触发音效。导入已有项目后确认导出的 AnimationConfig 支持 audio_events。
+新版编辑器预览的 `playback_fps` 为 0 时跟随所选动作，设为正数只覆盖编辑器预览速度。旧项目保留的脚本可能仍固定预览速度，按前述授权规则更新。手动逐帧检查保持静音，启用播放时触发音效。导入已有项目后确认导出的 AnimationConfig 支持 audio_events。
