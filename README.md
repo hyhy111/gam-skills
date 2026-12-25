@@ -47,7 +47,7 @@ Cursor、OpenCode、Gemini CLI、GitHub Copilot、Cline 等 Agent 的安装选�
 
 | 你想做什么 | 使用哪个 Skill | 会得到什么 |
 | --- | --- | --- |
-| 下载、安装或升级 GAM 客户端 | [`gam-install`](gam-install/SKILL.md) | 支持 Windows x64 和 Apple Silicon Mac。自动校验安装包和随包 CLI。 |
+| 下载、安装或升级 GAM 客户端 | [`gam-install`](gam-install/SKILL.md) | 支持 Windows x64 和 Apple Silicon Mac。校验安装包和随包 CLI，在兼容的 Windows 设备上准备 GAM 的 CUDA 组件。 |
 | 把角色想法写清楚 | [`gam-pic-prompt`](gam-pic-prompt/SKILL.md) | 明确主体、视角、画风与抠图底色的图片提示词。 |
 | 让角色待机、行走、攻击 | [`gam-video-prompt`](gam-video-prompt/SKILL.md) | 继承角色首帧、描述动作与终态的视频提示词。 |
 | 让 Agent 做出角色或动画 | [`gam-workflow`](gam-workflow/SKILL.md) | 无人值守做到透明序列帧，完成后再询问是否导出 Godot。 |
@@ -59,7 +59,9 @@ Cursor、OpenCode、Gemini CLI、GitHub Copilot、Cline 等 Agent 的安装选�
 
 两个入口沿用[共同制作规则](gam-workflow/references/production-rules.md)。`gam-workflow` 按本轮预算自动验收，`gam-guide` 逐次确认付费生成并展示各阶段结果，用户可以调整选帧。默认交付步骤 03 的透明帧，按需裁剪或导出 Godot。
 
-如果没有指定背景色，所用的 BiRefNet 已就绪时默认用白底，其他情况默认用绿幕。若角色需要使用与默认底色相同或相近的色系，Agent 会保留角色配色，自动改用洋红色背景。
+制作流程在写图片提示词前用 `gam-agent model status --load-local` 检查 BiRefNet 和 Windows CUDA。如果没有指定背景色，所用的 BiRefNet 已就绪时默认用白底，其他情况默认用绿幕。若角色需要使用与默认底色相同或相近的色系，Agent 会保留角色配色，自动改用洋红色背景。
+
+CLI 从源视频抽帧时跳过前 5 帧，最早可选第 6 帧（索引 5）。桌面端手动选帧仍可从第 1 帧开始。
 
 ### 直接复制开工
 
@@ -135,7 +137,7 @@ See the [Skills CLI supported agents](https://github.com/vercel-labs/skills#supp
 
 | Skill | Use it for |
 | --- | --- |
-| [`gam-install`](gam-install/SKILL.md) | Install or upgrade GAM on Windows x64 or Apple Silicon macOS. Verifies the installer and bundled CLI. |
+| [`gam-install`](gam-install/SKILL.md) | Install or upgrade GAM on Windows x64 or Apple Silicon macOS. Verifies the installer and bundled CLI and prepares GAM’s CUDA runtime on compatible Windows devices. |
 | [`gam-pic-prompt`](gam-pic-prompt/SKILL.md) | Character image prompts with a clear viewpoint, style, and a solid background chosen for matting. |
 | [`gam-video-prompt`](gam-video-prompt/SKILL.md) | Idle, walk, attack, and other motion prompts based on a character frame. |
 | [`gam-workflow`](gam-workflow/SKILL.md) | Make transparent frame sequences in one unattended run, then ask whether to export to Godot. |
@@ -147,7 +149,9 @@ See the [Skills CLI supported agents](https://github.com/vercel-labs/skills#supp
 
 Both modes follow the same [production rules](gam-workflow/references/production-rules.md). `gam-workflow` reviews results within the approved budget. `gam-guide` requests approval for each generation and shows the selected frames for review. Both deliver transparent frames after step 03, with trimming and Godot export on request.
 
-Unless you specify a background, the default is white when using a ready BiRefNet model and bright green otherwise. If the character colors you request or want to keep are close to the default background, the agent preserves those colors and switches the background to magenta.
+Before writing image prompts, both modes use `gam-agent model status --load-local` to check BiRefNet and, on Windows, CUDA. Unless you specify a background, the default is white when using a ready BiRefNet model and bright green otherwise. If the character colors you request or want to keep are close to the default background, the agent preserves those colors and switches the background to magenta.
+
+CLI extraction skips the first five source frames. The earliest selectable frame is frame 6 (index 5). Manual selection in the desktop editor still starts at frame 1.
 
 ### Try it
 

@@ -37,7 +37,7 @@ ForFuner AI 的并行任务数用 `gam-agent credit concurrency` 读取，采用
 
 脚本位于本 Skill 的 `scripts/generation_budget.py`，使用 Python 3.10+ 标准库。先按 [CLI 能力检查](../../gam-cli/references/cli.md#按任务检查能力) 检查本次使用的 `image` 或 `video`。ForFuner AI 还需 `quote`，缺 `concurrency` 时串行。缺少对应提交能力或运行中的应用不支持渠道校验时，只准备草稿和继续可做的本地任务，不绕过账本直接提交。
 
-按当前渠道、实时报价和可用额度准备 UTF-8 规格 JSON。下例数字仅演示格式。用平台实际模型名和单价替换示例值。`max_credits` 不超过可用余额与本轮批准上限，先扣除另行预留的费用。已有角色图时省略 `image`，已有视频不列入 `videos`。自定义 Key 使用 `"source":"api-key"`，省略积分与单价，仍确认用量和渠道。
+按当前渠道、实时报价和可用额度准备 UTF-8 规格 JSON。下例数字仅演示格式。用平台实际模型名和单价替换示例值，`IMAGE_MODEL` 默认填当前平台清单中 Seedream 5.5 的模型 ID。`max_credits` 不超过可用余额与本轮批准上限，先扣除另行预留的费用。已有角色图时省略 `image`，已有视频不列入 `videos`。自定义 Key 使用 `"source":"api-key"`，图片模型默认填 `seedream-5.5`，省略积分与单价，仍确认用量和渠道。
 
 ```json
 {

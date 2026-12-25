@@ -36,6 +36,7 @@
 | `source` / `generationSource` | 生成方式 | Generation source | `aiCreation.generationSource` |
 | `api-key` | 自定义 Key | Custom API key | `aiCreation.customApiKey` |
 | `forfuner-ai` | ForFuner AI | ForFuner AI | `aiCreation.forfunerAI` |
+| 图片模型 `seedream-5.5` | Seedream 5.5 | Seedream 5.5 | `seedream.models.seedream55` |
 | 图片模型 `pro` | Seedream 5.0 Pro | Seedream 5.0 Pro | `seedream.models.pro` |
 | 图片模型 `flash` | Seedream 5.0 Flash | Seedream 5.0 Flash | `seedream.models.flash` |
 | 视频模型 `standard` | Seedance2.0 | Seedance2.0 | `seedance.models.standard` |

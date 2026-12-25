@@ -31,13 +31,26 @@ class CapabilityTests(unittest.TestCase):
             }
         )
         self.assertTrue(result["trim"]["supported"])
+        self.assertEqual(result["model"]["fallback"], "use_fallback_background")
         self.assertIn("batch-trim --preview", result["calibrate"]["missing"])
         self.assertEqual(result["video"]["missing"], ["generation video --expected-source"])
         self.assertEqual(result["quote"]["fallback"], "pause_platform_submission")
         self.assertEqual(result["concurrency"]["fallback"], "one_at_a_time")
+        self.assertEqual(result["resize"]["fallback"], "apply_in_image_editor")
         self.assertEqual(result["draft"]["fallback"], "patch_json")
         self.assertFalse(result["restore"]["supported"])
         self.assertFalse(result["split"]["supported"])
+
+    def test_prompt_check_requires_local_loading_and_preserves_image_submission(self):
+        result = self.check(
+            {
+                "model status": "usage: gam-agent model status",
+                "generation permission": "usage: gam-agent generation permission",
+                "generation image": "usage: gam-agent generation image --request-json --request-id --expected-source",
+            }
+        )
+        self.assertEqual(result["model"]["missing"], ["model status --load-local"])
+        self.assertTrue(result["image"]["supported"])
 
     def test_new_cli_detects_each_flag_and_does_not_accept_prefixes(self):
         commands = {}

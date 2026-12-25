@@ -19,7 +19,7 @@ description: 将 gam 的普通 PNG 序列、逐帧裁剪偏移和按帧触发音
 2. 有 `_frame_data.json` 时，读取 `output_name`、帧序与 offset；没有时，按文件名的数字自然顺序读取 PNG，偏移为零。普通序列应使用统一画布和对齐位置。不同尺寸但没有偏移数据时，在同一句里说明可能抖动，并写明用户确认对齐方式后就导入。
 3. 有 `_audio_timeline.json` 时，使用其 `clips[].placement_frame`，关联同目录的 `file`。这些触发帧已经映射到最终导出序列，索引从 0 开始；向用户说明时换算为第几张图片。`source_placement_frame` 仅用于溯源，不再次换算。没有音频清单时仅导出动画，不猜测 WAV 的触发位置。
 4. 每个动作优先读取 `_animation.json` 的 `animation_fps`，对应 GAM 步骤 02/03 的预览速度。旧素材回退到 `_audio_timeline.json` 的 `animation_fps`，仍缺失才用 `--fps`（默认 10）。多动作需要不同速度但旧目录没有帧率时，从原项目重新裁剪到新目录。不要把源视频帧率当作动作播放速度。默认 idle/walk/run 循环，其他动作不循环；按用户意图用 `--loop` 增加循环动作。
-5. 运行本 skill 内的 `scripts/generate.py`。素材在 Godot 项目之外时，复制到 `ArtAssets/<prefix>/`，保留源文件。输出已存在时先检查差异，确认更新素材和生成物才用 `--yes`。默认复用兼容脚本、补装缺失脚本，`--skip-scripts` 要求两份脚本已存在且通过接口检查。必须替换共享脚本时列出两份脚本的差异，单独取得授权后才用 `--overwrite-scripts`，已有 UID 保留。两类覆盖都获授权时才组合两个开关。旧版导出器没有独立开关时，禁止仅为更新素材使用 `--yes`。
+5. 运行本 skill 内的 `scripts/generate.py`。素材在 Godot 项目之外时，复制到 `ArtAssets/<prefix>/`，保留源文件。输出已存在时先检查差异，确认更新素材和生成物才用 `--yes`。默认复用兼容脚本、补装缺失脚本，`--skip-scripts` 要求下方三份脚本都已存在且通过接口检查。旧工程首次导出时省略该选项即可补装根节点脚本。必须替换共享脚本时列出各脚本的差异，单独取得授权后才用 `--overwrite-scripts`，已有 UID 保留。两类覆盖都获授权时才组合两个开关。旧版导出器没有独立开关时，禁止仅为更新素材使用 `--yes`。
 6. 在 Godot 中打开生成场景：选择动作，检查帧顺序、速度、透明背景、锚点与音效位置，再运行场景。检查首帧音效、循环、动作切换与停止。记录实际完成的验证；无界面的导入和运行不证明画面质量或扬声器出声。
 
 ## 导出前检查
@@ -54,7 +54,8 @@ python3 <skill-dir>/scripts/generate.py <素材目录> <资源前缀> --project 
 
 - `ArtAssets/<prefix>/`：项目外素材的副本。
 - `Resources/Animations/<prefix>/<prefix>_<action>_config.tres`：偏移与音效事件。
-- `Scenes/Animator/<prefix>.tscn`：含 SpriteFrames 的 AnimatedSprite2D 预览场景，自动播放首个动作。
+- `Scenes/Animator/<prefix>.tscn`：根节点为保持默认变换的 `Node2D`。子节点 `AnimatedSprite2D` 保留预览位置、SpriteFrames 和逐帧偏移，自动播放首个动作。
+- `Scripts/gam_animator_root.gd`：在原场景路径转发播放方法、属性、信号及编辑器预览控件。需要 `AnimatedSprite2D` 或播放器脚本类型的代码请引用 `<prefix>/AnimatedSprite2D` 子节点。
 - `Scripts/animation_config.gd` 与 `Scripts/sprite_animator.gd`：配置和播放支持。
 
 运行时用 `play_with_offset(动作名)` 播放，`stop_with_offset()` 停止，`pause_with_audio()` 暂停。停止、暂停、切换动作或播放结束时停止当前音效；循环时每轮按帧触发，同帧多音效可重叠。直接调用原生 pause/stop 的状态会在下一次 process 检测；需要同步停止音效时用上述包装方法。反向播放只应用偏移，不触发音效。

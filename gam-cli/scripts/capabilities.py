@@ -10,6 +10,7 @@ from pathlib import Path
 
 # Each probe invokes only --help. A successful command alone does not establish flag support.
 REQUIRED = {
+    "model": {"model status": ("--load-local",)},
     "quote": {
         "credit account": (),
         "credit quote": (
@@ -24,6 +25,17 @@ REQUIRED = {
         ),
     },
     "concurrency": {"credit concurrency": ()},
+    "resize": {
+        "seedream resize": (
+            "--id",
+            "--attempt-index",
+            "--top",
+            "--bottom",
+            "--target-height",
+            "--bottom-distance",
+            "--request-id",
+        ),
+    },
     "image": {"generation permission": (), "generation image": ("--request-json", "--request-id", "--expected-source")},
     "video": {"generation permission": (), "generation video": ("--request-json", "--request-id", "--expected-source")},
     "restore": {"layer restore": ("--layers", "--out")},
@@ -44,7 +56,9 @@ REQUIRED = {
     "draft": {"draft patch": ("--kind", "--prompt", "--model", "--resolution", "--ratio")},
 }
 FALLBACKS = {
+    "model": "use_fallback_background",
     "concurrency": "one_at_a_time",
+    "resize": "apply_in_image_editor",
     "draft": "check_patch_json",
     "quote": "pause_platform_submission",
     "image": "draft_only",

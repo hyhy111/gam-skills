@@ -17,9 +17,11 @@ ASSET_SCRIPTS_DIR = SKILL_ROOT / "assets" / "Scripts"
 SCRIPT_TARGETS = (
     ("animation_config.gd", "animation_config.gd.uid", "uid://c6cm0ymn1q8ji"),
     ("sprite_animator.gd", "sprite_animator.gd.uid", "uid://bxe3c7ku10pxn"),
+    ("gam_animator_root.gd", "gam_animator_root.gd.uid", "uid://bi8u8xaopnbb6"),
 )
 ANIMATION_CONFIG_SCRIPT_PATH = "res://Scripts/animation_config.gd"
 SPRITE_ANIMATOR_SCRIPT_PATH = "res://Scripts/sprite_animator.gd"
+ANIMATOR_ROOT_SCRIPT_PATH = "res://Scripts/gam_animator_root.gd"
 ANIMATION_CONFIG_SCRIPT_UID = "uid://c6cm0ymn1q8ji"
 SPRITE_ANIMATOR_SCRIPT_UID = "uid://bxe3c7ku10pxn"
 
@@ -45,7 +47,7 @@ def read_uid(uid_path: Path, fallback: str) -> str:
 
 
 def support_script_changes(project_root: Path, skip: bool, overwrite: bool) -> list[tuple[Path, Path]]:
-    """Check both dependencies before copying any assets into the project."""
+    """Check all script dependencies before copying assets into the project."""
     required = {
         "animation_config.gd": (
             r"class_name\s+AnimationConfig\b",
@@ -53,6 +55,14 @@ def support_script_changes(project_root: Path, skip: bool, overwrite: bool) -> l
             r"func\s+get_frame_offset\s*\(",
         ),
         "sprite_animator.gd": (r"(?:@export\s+)?var\s+animation_configs\b", r"func\s+_trigger_audio\s*\("),
+        "gam_animator_root.gd": (
+            r"extends\s+Node2D\b",
+            r"func\s+play_with_offset\s*\(",
+            r"func\s+play_backwards_with_offset\s*\(",
+            r"func\s+pause_with_audio\s*\(",
+            r"func\s+stop_with_offset\s*\(",
+            r"signal\s+audio_triggered\b",
+        ),
     }
     changes = []
     scripts = project_root / "Scripts"
@@ -310,6 +320,10 @@ def generate_tscn(animations: list[dict], prefix: str, input_dir: str, output_di
     config_script_id = current_id
     current_id += 1
 
+    root_script_id = f"{current_id}_root"
+    ext_resources.append(f'[ext_resource type="Script" path="{ANIMATOR_ROOT_SCRIPT_PATH}" id="{root_script_id}"]')
+    current_id += 1
+
     # Add AnimationConfig resources
     config_ids = {}
     for anim in animations:
@@ -354,11 +368,14 @@ def generate_tscn(animations: list[dict], prefix: str, input_dir: str, output_di
 [sub_resource type="SpriteFrames" id="SpriteFrames_{to_snake_case(scene_name)}"]
 animations = [{",".join(anim_entries)}]
 
-[node name="{scene_name}" type="AnimatedSprite2D"]
+[node name="{scene_name}" type="Node2D"]
+script = ExtResource("{root_script_id}")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+position = Vector2(320, 360)
 sprite_frames = SubResource("SpriteFrames_{to_snake_case(scene_name)}")
 animation = &{gd_string(animations[0]["name"])}
 autoplay = {gd_string(animations[0]["name"])}
-position = Vector2(320, 360)
 script = ExtResource("{animator_id}_animator")
 animation_configs = Array[ExtResource("{config_script_id}_7vnq7")]([{config_refs}])
 '''

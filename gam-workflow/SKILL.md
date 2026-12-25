@@ -10,6 +10,8 @@ description: 按目标无人值守使用 gam 制作透明序列帧。用户用�
 - 「教我怎么做」「带我一步步做」或功能、参数、配置问题，转到 [gam-guide](../gam-guide/SKILL.md)，即使用户先点名 `gam-workflow`。只要提示词时，使用 `gam-pic-prompt` 或 `gam-video-prompt`。
 - 开始制作前读取[共同制作规则](references/production-rules.md)，按已有进度执行。技术规则与 `gam-guide` 共用。Agent 验收角色图、首帧、动作视频、选帧方案和透明序列帧，不逐段等待用户采纳。
 - 操作 gam 时使用 [gam-cli](../gam-cli/SKILL.md)，向用户说明时沿用当前界面语言。只有本地任务时直接执行，不建付费账本。
+- 写图片提示词前，自动在抠图设备执行 [`gam-agent model status --load-local`](../gam-cli/references/cli.md#检查抠图环境)，按实际回执[选择底色](references/production-rules.md#角色图与视频)。CLI 抽帧必须跳过源视频前 5 帧，最早选索引 5（第 6 帧）。
+- 需要缩小 GAM 生成的角色图时，先[在 GAM 保存角色图缩放](../gam-cli/references/cli.md#保存角色图缩放)，再用保存后的图片作为视频首帧。不要用工作目录里的临时缩图代替保存。
 
 ## 按已有素材继续
 

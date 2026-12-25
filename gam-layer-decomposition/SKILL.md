@@ -25,7 +25,7 @@ macOS 默认使用 `~/.gam/gam-agent`，Windows PowerShell 使用 `& "$env:USERP
 每次提交前执行 `gam-agent generation permission`，确认用户已在设置中开启「允许 CLI 提交 AI 生成任务」。开关不能替代用户授权。一次只提交一张。当前 CLI 要求传入 `--prompt`，原样使用下方内置提示词，只替换路径。
 
 ```sh
-gam-agent layer split --image "frame.png" --out "split/frame" --prompt "只拆两层。角色、服饰、随身道具和动作拖影合为一个完整透明前景，保持原位置、姿态、颜色和轮廓。背景留在底图。"
+gam-agent layer split --image "frame.png" --out "split/frame" --prompt "严格执行图层分离，仅拆分为两层。前景层：将角色、服饰、头发、武器、随身道具、特效及动作拖影完整保留在同一个透明前景层中。严格保持输入图像中前景的原始像素颜色、亮度、饱和度、对比度、光影、纹理、线条粗细和细节。禁止重新绘制、补充细节、美化、锐化、调色或重新打光。保持原始位置、尺寸、姿态、轮廓和比例。完整保留抗锯齿边缘、半透明区域和运动模糊。仅移除背景及边缘背景色污染。不改变角色内部任何可见内容。背景层：保留背景，移除前景主体。"
 ```
 
 核对回执 `ok=true`、`data.billing` 和 `data.summary`，确认输出目录包含 `summary.json` 及其中列出的两张 PNG。保留原图、对应目录及计费回执。遇到超时、异常或缺少产物时先核对用量和结果，不自动重发。

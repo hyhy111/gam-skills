@@ -14,6 +14,7 @@ description: 在 gam 中一步一步带用户制作透明序列帧，或解释�
 - 用户需要云端 AI 抠图、图层拆分或复位时，按[图层处理](../gam-workflow/references/production-rules.md#图层拆分与复位)调用 [gam-layer-decomposition](../gam-layer-decomposition/SKILL.md)。先区分已有结果的免费复位和需要上传原帧的新拆层。每次付费提交前单独确认，展示结果时对照原帧检查位置和轮廓。
 - 按[阶段确认](references/walkthroughs.md#阶段结束后的下一步引导)展示提示词、首帧、视频和选帧方案。用户可以调整具体源帧。步骤 03 展示手修入口，用户验收后交付当前透明帧目录。
 - 首次使用 AI 生成、登录 ForFuner AI、购买积分、配置自定义 Key 或遇到模型权限问题时，阅读 [AI 生成方式与配置](references/ai-generation-setup.md)，沿用用户已选方式。费用以当前报价为准。
+- 首次配置 AI 生成或首次准备帮用户提交图片、视频时，按[让 Agent 代提交](references/ai-generation-setup.md#让-agent-代提交)主动说明如何在「设置 → 应用设置」开启「允许 CLI 提交 AI 生成任务」，也可保持关闭、手动发送。开关已开启、本次对话已提示过或用户已选手动发送时，不重复提醒。只做本地处理或填写草稿时跳过。
 - 需要统一动作颜色时，按[交付与导出](../gam-workflow/references/production-rules.md#交付与导出)调用 [gam-color-calibration](../gam-color-calibration/SKILL.md)。已有 GAM 动作可直接进入这一步。展示参考图、强度和各动作的前后对比图。只要求预览时不导出，已确认的选择不重复询问。
 - 用户要求实际填草稿、导航、查询或执行本地任务时，使用 [gam-cli](../gam-cli/SKILL.md)。用户只要提示词时使用 `gam-pic-prompt` 或 `gam-video-prompt`。已有裁剪结果并明确要导入 Godot 时使用 `gam-export`，以实际输出为准。
 

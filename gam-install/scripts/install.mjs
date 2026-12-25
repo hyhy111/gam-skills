@@ -4,20 +4,25 @@ import { pathToFileURL } from 'node:url';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { compare, download, release, version } from './release.mjs';
+import { prepareCuda } from './cuda.mjs';
 import * as localHost from './platform.mjs';
 
-const usage = 'node scripts/install.mjs status | check | verify | download | install | update [--version X.Y.Z] [--launch]';
+const usage = 'node scripts/install.mjs status | check | verify | download | install | update | cuda [--version X.Y.Z] [--launch] [--source huawei|pypi | --no-cuda]';
 
 function parse([command, ...args]) {
-  if (!['status', 'check', 'verify', 'download', 'install', 'update'].includes(command)) throw new Error(usage);
-  let requested, launch = false;
+  if (!['status', 'check', 'verify', 'download', 'install', 'update', 'cuda'].includes(command)) throw new Error(usage);
+  let requested, source, launch = false, skipCuda = false;
   while (args.length) {
     const option = args.shift();
-    if (option === '--version' && !requested && !['status', 'verify'].includes(command)) requested = version(args.shift());
-    else if (option === '--launch' && !launch && ['install', 'update', 'verify'].includes(command)) launch = true;
+    if (option === '--version' && !requested && ['check', 'download', 'install', 'update'].includes(command)) requested = version(args.shift());
+    else if (option === '--launch' && !launch && ['install', 'update', 'verify', 'cuda'].includes(command)) launch = true;
+    else if (option === '--source' && !source && ['huawei', 'pypi'].includes(args[0])) source = args.shift();
+    else if (option === '--no-cuda' && !skipCuda && ['install', 'update'].includes(command)) skipCuda = true;
     else throw new Error(usage);
   }
-  return { command, requested, launch };
+  const autoCuda = launch && ['install', 'update'].includes(command) && !skipCuda;
+  if (source && !autoCuda && command !== 'cuda') throw new Error(usage);
+  return { command, requested, launch, source, skipCuda, autoCuda };
 }
 
 async function getFile(host, asset, dir, platform) {
@@ -56,8 +61,20 @@ async function finish(host, platform, installed, expected, action, launch) {
 }
 
 export async function execute(args, host = localHost, temp = tmpdir()) {
-  const { command, requested, launch } = parse(args);
+  const options = parse(args);
   const platform = host.platformFor();
+  if (platform !== 'win32' && (options.command === 'cuda' || options.source || options.skipCuda)) {
+    throw new Error('CUDA setup requires Windows x64.');
+  }
+  // Release the installer lock before waiting for optional model and runtime downloads.
+  const result = await install(options, host, temp, platform);
+  if (platform === 'win32' && (options.autoCuda || options.command === 'cuda')) {
+    result.cuda = await prepareCuda(host, result.cli, options);
+  }
+  return result;
+}
+
+async function install({ command, requested, launch }, host, temp, platform) {
   if (command === 'download') {
     const asset = await release(platform, requested);
     const dir = await mkdtemp(join(process.cwd(), 'gam-download-'));
@@ -72,8 +89,8 @@ export async function execute(args, host = localHost, temp = tmpdir()) {
 
   const current = await host.status(platform);
   if (command === 'status') return { platform, ...current };
-  if (!current.version && ['update', 'verify'].includes(command)) throw new Error('GAM not found. Use install first.');
-  if (command === 'verify') return finish(host, platform, current, current.version, 'verify', launch);
+  if (!current.version && ['update', 'verify', 'cuda'].includes(command)) throw new Error('GAM not found. Use install first.');
+  if (command === 'verify' || command === 'cuda') return finish(host, platform, current, current.version, command, launch);
   const asset = await release(platform, requested);
   const order = current.version ? compare(asset.version, current.version) : 1;
   if (command === 'check') return { ...current, target: asset.version, updateAvailable: !!current.version && order > 0 };
@@ -112,7 +129,10 @@ if (isMain) {
     console.error(JSON.stringify({ error: 'Use Node.js 18+ with built-in fetch enabled.' }));
     process.exitCode = 1;
   } else {
-    execute(process.argv.slice(2)).then(result => console.log(JSON.stringify(result))).catch(error => {
+    execute(process.argv.slice(2)).then(result => {
+      console.log(JSON.stringify(result));
+      if (result.action === 'cuda' && !result.cuda.ready) process.exitCode = 1;
+    }).catch(error => {
       console.error(JSON.stringify({ ...error.result, error: error.message, cause: error.cause?.message, backup: error.backup }));
       process.exitCode = 1;
     });

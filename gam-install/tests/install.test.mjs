@@ -186,20 +186,32 @@ test('Windows install, update, skip, refusal and launch decisions', async t => {
     },
     verify: (app, expected) => { assert.equal(app.version, expected); actions.push('verify'); },
     launch: () => actions.push('launch'),
+    model: (_cli, action) => {
+      actions.push(action);
+      return { ok: false, error: { code: 'INPUT_INVALID' } };
+    },
   };
   t.mock.method(globalThis, 'fetch', async path => path === url ? new Response(bytes) : Response.json(info));
   await assert.rejects(execute(['update'], host, root), /not found/);
   await assert.rejects(execute(['install', '--other'], host, root), /usage|node scripts/);
-  assert.equal((await execute(['install', '--launch'], host, root)).action, 'installed');
-  assert.deepEqual(actions, ['check-process', 'mark', 'check-process', 'setup', 'verify', 'launch']);
+  const result = await execute(['install', '--launch'], host, root);
+  assert.equal(result.action, 'installed');
+  assert.equal(result.cuda.state, 'unavailable');
+  assert.deepEqual(actions, ['check-process', 'mark', 'check-process', 'setup', 'verify', 'launch', 'status']);
   actions.length = 0;
   assert.equal((await execute(['update'], host, root)).action, 'already-installed');
   assert.deepEqual(actions, ['verify']);
+  actions.length = 0;
+  await execute(['update', '--launch', '--no-cuda'], host, root);
+  await execute(['verify', '--launch'], host, root);
+  assert.deepEqual(actions, ['verify', 'launch', 'verify', 'launch']);
   installed = '1.1.0';
   await assert.rejects(execute(['update'], host, root), /downgrade/);
   installed = '1.0.4';
   assert.equal((await execute(['check'], host, root)).updateAvailable, true);
-  assert.equal((await execute(['update'], host, root)).action, 'updated');
+  actions.length = 0;
+  assert.equal((await execute(['update', '--launch'], host, root)).action, 'updated');
+  assert.deepEqual(actions.slice(-3), ['verify', 'launch', 'status']);
   assert.deepEqual(await readdir(root), []);
 });
 

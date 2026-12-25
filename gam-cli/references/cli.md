@@ -30,6 +30,7 @@ macOS（shell）：
 
 ```sh
 python3 "<gam-cli>/scripts/capabilities.py" trim calibrate --cli "<gam-agent>"
+python3 "<gam-cli>/scripts/capabilities.py" model image --cli "<gam-agent>"
 python3 "<gam-cli>/scripts/capabilities.py" video quote concurrency --cli "<gam-agent>"
 ```
 
@@ -37,6 +38,8 @@ python3 "<gam-cli>/scripts/capabilities.py" video quote concurrency --cli "<gam-
 
 | 能力 | 缺失时的处理 |
 |---|---|
+| `model` | 缺少 `model status --load-local` 时按[底色回退规则](../../gam-pic-prompt/SKILL.md#背景色与主体配色)继续，不阻断图片任务 |
+| `resize` | 缺少 `seedream resize` 时，在 GAM 图片编辑中应用并保存角色比例，再引用保存结果 |
 | `trim`、`calibrate` | 普通裁剪与调色分别检查。缺调色参数时保留原结果，不静默导出原色 |
 | `restore`、`split` | 保留原帧和已有图层，缺复位能力不重新拆层，缺拆层命令不切换付费渠道 |
 | `draft` | 只在帮助列出 `--patch-json` 时使用旧补丁，否则提供文本。按本次具体字段再查帮助 |
@@ -50,6 +53,8 @@ python3 "<gam-cli>/scripts/capabilities.py" video quote concurrency --cli "<gam-
 - `ok=true` 表示查询成功。`data.model.model` 标识当前平台的 BiRefNet，`data.model.phase=ready` 表示模型已加载。`step get` 中的模型名仅表示项目选择。
 - 用 `ok=true` 且 `data.ready=true` 确认 BiRefNet 就绪。Windows 需要 BiRefNet Lite FP16 已加载、`data.device.state=compatible`、`data.cuda.phase=ready` 且 `data.cuda.gpu_ready=true`。macOS 只要求 BiRefNet（Comfy-Org）已加载。仅检测到兼容显卡或本地权重都不足以确认就绪。
 - 按[背景色与主体配色](../../gam-pic-prompt/SKILL.md#背景色与主体配色)选好底色再写提示词。使用已就绪的 BiRefNet 时默认白底。用户或项目选用 U²-Net、命令不支持、未连接、超时、回执不完整或未就绪时默认绿幕。用户要求的角色配色与默认底色同色系时，保留角色配色，背景改用洋红色。
+
+安装 Windows 加速组件时按 [gam-install](../../gam-install/SKILL.md) 操作。`gam-agent model prepare` 仅启动本地加载。带源的 `gam-agent model prepare --source huawei` 或 `gam-agent model prepare --source pypi` 会在兼容设备上按需下载。先等待模型就绪，再用同一命令准备 CUDA，最后查询状态确认。写提示词时不调用带源命令。
 
 ## 界面导航与请求回执
 
@@ -93,13 +98,25 @@ UI_NOT_RUNNING 表示界面未就绪；UI_SYNC_TIMEOUT 表示等待前端；UI_A
 
 未知提交返回 SUBMISSION_UNKNOWN，不能自动再发一次，应通过请求标识和已有任务核对；关闭开关不影响已提交任务查询或已有结果下载。成功回执包含 task／batch 标识，界面会更新当前生成。
 
+## 保存角色图缩放
+
+对 GAM 生成的候选图，先核对批次 `local_id`、候选图的零基 `index` 和原图尺寸。只在确实需要缩小时使用 `seedream resize`。这是本地编辑，要求 GAM 正在运行，保留原图，不提交生成任务。以下示例假设画布高度为 800 像素，头顶和脚底在原图的 120、760 像素处。
+
+```sh
+gam-agent seedream resize --id "<批次ID>" --attempt-index 0 --top 120 --bottom 760 --target-height 480 --bottom-distance 40 --request-id "<本次唯一ID>"
+```
+
+`--top`、`--bottom` 从画布顶边向下量到真实头顶和脚底，`--target-height` 是缩小后的本体高度，必须小于原实测高度，`--bottom-distance` 是脚底距底边的留白。全部使用整数像素。普通 2D 默认将原画布高度分别乘 60% 和 5% 后四舍五入。
+
+核对 `ok=true`、`data.persisted=true`、`data.ui_sync=applied`、`data.result.generation_layout` 和实际图片。将 `data.result.first_frame` 指向的 GAM 已保存图片用于同一视角的所有动作。超时先查原请求回执。若已保存但界面刷新失败，重新打开对应图片核对，不重复缩小。遇到 `IMAGE_ALREADY_EDITED` 时复查现有编辑，符合要求就复用，需要调整时在「图片编辑」中完成。旧版缺少命令时可用 `gam-agent ui navigate --target image-detail --id "<批次ID>"` 打开图片，按[首帧构图](../../gam-guide/references/walkthroughs.md#图片生成后为动作预留空间)应用并保存。
+
 ## 草稿与历史复用
 
 先查看 `gam-agent draft patch --help`。普通图片或视频草稿直接用独立参数填写，只传本次要覆盖的字段。仅在需要基于当前草稿改写提示词、查看或使用当前素材等依赖旧值的操作中，先用 `gam-agent draft get --kind image|video` 读取。`gam-guide` 和 `gam-workflow` 按下列形式显式写入模型和规格。示例使用自定义 Key 的模型短键。使用 ForFuner AI 时，`--model` 填当前平台清单中对应模型的实际值。用户指定 5 秒或 6 秒时替换 `--duration`。
 
 ```sh
 gam-agent draft patch --kind video --prompt '原地行走' --first-frame '/素材/角色.png' --model mini --resolution 720p --ratio 16:9 --duration 4 --generate-audio --request-id 唯一标识
-gam-agent draft patch --kind image --prompt '角色设定图' --reference-image '/素材/参考图.png' --model pro --resolution 2K --ratio 16:9 --count 1
+gam-agent draft patch --kind image --prompt '角色设定图' --reference-image '/素材/参考图.png' --model seedream-5.5 --resolution 2K --ratio 16:9 --count 1
 ```
 
 仅修改提示词时只传 `--prompt`。未指定更换或清空素材时，省略对应图片字段。
@@ -120,7 +137,11 @@ gam-agent draft patch --kind image --prompt '角色设定图' --reference-image 
 
 ## 三步参数与任务
 
-`gam-agent step get --project 角色/动作 --step 1` 读取保存值。`gam-agent step set --project 角色/动作 --step 1 --param start_frame=2 --param end_frame=8` 只保存明确参数；应用在线同步目标编辑器，离线返回 ui_sync=not_running。
+`gam-agent step get --project 角色/动作 --step 1` 读取保存值。`gam-agent step set --project 角色/动作 --step 1 --param start_frame=5 --param end_frame=8` 保存抽帧范围。应用在线同步目标编辑器，离线返回 ui_sync=not_running。
+
+所有源视频均跳过索引 0～4。通过 `step set` 修改抽帧参数，或通过 `step execute`、`step run` 执行步骤 01 时，显式传入 `start_frame` 小于 5 会被拒绝。视频不足 6 帧时无法用 CLI 抽帧。
+
+省略起始帧且旧值低于 5 时，默认从 5 开始。若此时项目已有 `frame_overrides`，未明确重选会报错。先用 `step get` 核对原映射，再明确给出至少为 5 的起始帧，按新槽位重新设置映射，替换帧必须在实际选区内。只读参数或仅保存 FPS 时保留旧起始帧。
 
 `gam-agent step execute --project 角色/动作 --step 1 --param frame_interval=2` 在应用共享实例中创建处理任务，返回 task_id、params_used 和 output_dir。先查回执是否已保存及同步，再用 `gam-agent step status --task-id 任务ID` 等到 completed；pending 或 running 只表示已接受，failed／cancelled 要保留错误和目录证据。各步骤字段见[三步处理参数](../../gam-guide/references/manual.md#三步处理参数)。旧 step run 在线走相同任务入口；离线保留同步执行路径。
 
@@ -131,7 +152,7 @@ ForFuner AI 已支持拆层。在 GAM「02 抠图 → 云端 AI 抠图」核对�
 自定义 Key 拆层须遵循上方的 CLI 生成授权。每次提交一张原帧，固定输出底图和一个前景层。只替换路径，原样传入 GAM 内置拆层提示词。
 
 ```sh
-gam-agent layer split --image "frame.png" --out "split/frame" --prompt "只拆两层。角色、服饰、随身道具和动作拖影合为一个完整透明前景，保持原位置、姿态、颜色和轮廓。背景留在底图。"
+gam-agent layer split --image "frame.png" --out "split/frame" --prompt "严格执行图层分离，仅拆分为两层。前景层：将角色、服饰、头发、武器、随身道具、特效及动作拖影完整保留在同一个透明前景层中。严格保持输入图像中前景的原始像素颜色、亮度、饱和度、对比度、光影、纹理、线条粗细和细节。禁止重新绘制、补充细节、美化、锐化、调色或重新打光。保持原始位置、尺寸、姿态、轮廓和比例。完整保留抗锯齿边缘、半透明区域和运动模糊。仅移除背景及边缘背景色污染。不改变角色内部任何可见内容。背景层：保留背景，移除前景主体。"
 ```
 
 已有原始结果时使用 `gam-agent layer restore 原帧.png --layers 原始结果目录 --out 新输出目录` 进行本地复位。`--layers` 是目录，不是层数；输出目录必须不存在。加 `--box-only` 可跳过特征校准，仅使用边界框。复位不需要开启 CLI AI 生成提交权限，也不会提交付费任务。成功回执包含实际输出目录、report.json 和各层校准状态；旧客户端不支持该操作时先升级。

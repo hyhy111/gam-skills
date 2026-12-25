@@ -3,6 +3,8 @@ $ErrorActionPreference = 'Stop'
 $installer = Join-Path $PSScriptRoot 'install.mjs'
 $arch = $env:PROCESSOR_ARCHITEW6432
 if (-not $arch) { $arch = $env:PROCESSOR_ARCHITECTURE }
+# Agent shells can omit both architecture environment variables.
+if (-not $arch -and [Runtime.InteropServices.RuntimeInformation]::OSArchitecture -eq 'X64') { $arch = 'AMD64' }
 if ($arch -ne 'AMD64') { throw 'GAM requires Windows x64.' }
 
 $probe = "process.exit(parseInt(process.versions.node,10)>=18 && typeof fetch==='function' && process.arch==='x64' ? 0 : 1)"
@@ -26,6 +28,8 @@ try {
     [Console]::Error.WriteLine("Using temporary Node.js $version for this command.")
     & $curl -q -fsSL --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 300 --retry 2 "https://nodejs.org/dist/$version/win-x64/node.exe" -o $runtime
     if ($LASTEXITCODE -ne 0) { throw "Node.js download failed (curl $LASTEXITCODE)." }
+    # An inherited PowerShell 7 module path can shadow the Windows PowerShell hash helper.
+    Import-Module (Join-Path $PSHOME 'Modules\Microsoft.PowerShell.Utility')
     if ((Get-FileHash -LiteralPath $runtime -Algorithm SHA256).Hash -ne $expected) {
         throw 'Node.js executable SHA-256 mismatch.'
     }

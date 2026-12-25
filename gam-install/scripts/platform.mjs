@@ -67,6 +67,31 @@ function powershell(script) {
     "$ErrorActionPreference='Stop'; [Console]::OutputEncoding=[Text.UTF8Encoding]::new($false); " + script]);
 }
 
+export function cudaSource(query = powershell) {
+  try {
+    const mainland = query("(Get-WinHomeLocation).GeoId -eq [Globalization.RegionInfo]::new('CN').GeoId");
+    if (mainland === 'True') return 'huawei';
+  } catch { /* Use the official source when Windows has no usable region setting. */ }
+  return 'pypi';
+}
+
+export function model(cli, action, source, exec = spawnSync) {
+  const args = ['model', action];
+  if (source) args.push('--source', source);
+  const result = exec(cli, args, {
+    encoding: 'utf8', windowsHide: true, timeout: 60000,
+    env: { ...process.env, PYTHONIOENCODING: 'utf-8' },
+  });
+  if (result.error) throw result.error;
+  if (result.status === 2) throw new Error('This gam-agent does not support ' + args.join(' '));
+  // The CLI returns JSON on stdout for both successful and rejected operations.
+  const receipt = JSON.parse(result.stdout);
+  if (receipt.operation !== 'model.' + action || result.status !== (receipt.ok === true ? 0 : 1)) {
+    throw new Error('Unexpected gam-agent model response');
+  }
+  return receipt;
+}
+
 export function windowsLocation(record, localAppData) {
   const dir = record ? record.InstallLocation : win32.join(localAppData, 'Programs', 'Game Assets Maker');
   if (!/^[a-z]:[\\/]/i.test(dir) || win32.resolve(dir) === win32.parse(win32.resolve(dir)).root) {

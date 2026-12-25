@@ -64,11 +64,16 @@ async function fixture(t) {
 
 test('reuse compatible Node without fetching anything', {skip: !mac && !win}, async t => {
   const {env, run, temp, payload} = await fixture(t);
+  if (win) {
+    delete env.PROCESSOR_ARCHITECTURE;
+    delete env.PROCESSOR_ARCHITEW6432;
+  }
   env.PATH = [env.PATH, dirname(process.execPath)].join(delimiter);
   await rm(payload);
-  const child = run('update', '--launch');
+  const args = win ? ['update', '--launch', '--source', 'huawei'] : ['update', '--launch'];
+  const child = run(...args);
   assert.equal(child.status, 0, child.stderr);
-  assert.deepEqual(JSON.parse(child.stdout).args, ['update', '--launch']);
+  assert.deepEqual(JSON.parse(child.stdout).args, args);
   assert.deepEqual(await readdir(temp), []);
 });
 
