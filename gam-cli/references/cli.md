@@ -43,6 +43,14 @@ python3 "<gam-cli>/scripts/capabilities.py" video quote concurrency --cli "<gam-
 | `quote`、`concurrency` | 缺余额或报价暂停平台付费提交。仅缺并行数时一次保留一个未结束任务 |
 | `image`、`video` | 检查无人值守的 `--expected-source` 和开关查询。缺失时可填草稿，暂停无人值守提交。此开关不会改变用户选择的计费渠道 |
 
+## 检查抠图环境
+
+在实际抠图设备上连接运行中的 GAM。只读查询用 `gam-agent model status`。写图片提示词前检查 `model status --help` 支持 `--load-local` 后，执行 `gam-agent model status --load-local`。已有权重尚未初始化时会触发加载并等待最多 60 秒，不下载模型或 CUDA，也不启动抠图任务。
+
+- `ok=true` 表示查询成功。`data.model.model` 标识当前平台的 BiRefNet，`data.model.phase=ready` 表示模型已加载。`step get` 中的模型名仅表示项目选择。
+- 用 `ok=true` 且 `data.ready=true` 确认 BiRefNet 就绪。Windows 需要 BiRefNet Lite FP16 已加载、`data.device.state=compatible`、`data.cuda.phase=ready` 且 `data.cuda.gpu_ready=true`。macOS 只要求 BiRefNet（Comfy-Org）已加载。仅检测到兼容显卡或本地权重都不足以确认就绪。
+- 按[背景色与主体配色](../../gam-pic-prompt/SKILL.md#背景色与主体配色)选好底色再写提示词。使用已就绪的 BiRefNet 时默认白底。用户或项目选用 U²-Net、命令不支持、未连接、超时、回执不完整或未就绪时默认绿幕。用户要求的角色配色与默认底色同色系时，保留角色配色，背景改用洋红色。
+
 ## 界面导航与请求回执
 
 应用运行时使用 `gam-agent ui navigate --target settings` 打开设置。`--target` 支持 projects、project-create、editor、batch-trim、image-create、video-create、image-detail、video-detail、settings。

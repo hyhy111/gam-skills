@@ -24,6 +24,6 @@ description: 按目标无人值守使用 gam 制作透明序列帧。用户用�
 
 ## 执行与交付
 
-1. 按[无人值守制作](references/unattended.md)先检查 CLI 能力，用 `plan` 计算本轮清单，确认后按清单建账。底色与用户指定的角色配色冲突时，在本轮清单中一并确认。图片和视频生成必须通过 [generation_budget.py](references/unattended.md#生成任务上限) 提交。仅在本轮授权范围内重试，逐动作记录次数。
+1. 按[无人值守制作](references/unattended.md)先检查 CLI 能力，用 `plan` 计算本轮清单，确认后按清单建账。默认底色与角色配色冲突时自动改用洋红色背景。只有用户同时指定了相冲突的底色与角色配色时，才在清单中一并确认调整哪一项。图片和视频生成必须通过 [generation_budget.py](references/unattended.md#生成任务上限) 提交。仅在本轮授权范围内重试，逐动作记录次数。
 2. 按[共同制作规则](references/production-rules.md)完成生成、选帧、音效、抠图和后处理。Agent 查看实际结果，正常流程不要求用户手修。额度耗尽或某动作失败时继续完成可交付的部分。
 3. 步骤 03 验收后按[交付与导出](references/production-rules.md#交付与导出)交出帧目录并说明缺失项。按已确认的调色和导出意向继续。导入 Godot 时使用本次验收通过的结果，避免重复裁剪。

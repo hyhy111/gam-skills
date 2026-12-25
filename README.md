@@ -59,6 +59,8 @@ Cursor、OpenCode、Gemini CLI、GitHub Copilot、Cline 等 Agent 的安装选�
 
 两个入口沿用[共同制作规则](gam-workflow/references/production-rules.md)。`gam-workflow` 按本轮预算自动验收，`gam-guide` 逐次确认付费生成并展示各阶段结果，用户可以调整选帧。默认交付步骤 03 的透明帧，按需裁剪或导出 Godot。
 
+如果没有指定背景色，所用的 BiRefNet 已就绪时默认用白底，其他情况默认用绿幕。若角色需要使用与默认底色相同或相近的色系，Agent 会保留角色配色，自动改用洋红色背景。
+
 ### 直接复制开工
 
 **只有角色想法：**
@@ -101,7 +103,7 @@ Godot 输出包括 `Resources/Animations/<prefix>/` 下的动画配置、`Scenes
 | 角色颜色统一 | 支持 `batch-trim --list-references` 的 GAM、gam-cli 和已有可见透明帧的 GAM 项目。 |
 | 在线 AI 生成 | 在 GAM 配置 ForFuner AI 账号或自定义 Key；填写草稿与提交生成分开，生成前检查当前费用。 |
 
-- **本地素材背景**：当前 GAM 去背流程针对均匀、纯色亮绿背景优化；非绿底效果需要检查，主体中的近似绿色也可能被移除。
+- **本地素材**建议使用与主体配色区分明显的纯色背景。去背后检查轮廓，留意与背景颜色相近的细节是否完整。
 - **CLI 入口**：安装版 GAM 启动后注册 macOS 的 `~/.gam/gam-agent`，或 Windows 的 `%USERPROFILE%\.gam\gam-agent.cmd`。设置 `GAM_DATA_ROOT` 时使用该目录；Agent 应核对 CLI 与应用的数据目录一致。
 - **付费生成**：准备提示词或填写草稿不会自动创建生成任务。直接提交需遵循客户端开关和当前对话授权；查询任务、本地处理与 Godot 导出不依赖这个生成开关。
 - **遇到问题**：客户端安装与处理问题见 [GAM 使用说明](https://github.com/hyhy111/game-assets-maker#使用说明)；Skill 指导、CLI 衔接和导出脚本问题请提交 [Issue](https://github.com/hyhy111/gam-skills/issues)，附 Skill 名、Agent、应用版本、系统与脱敏错误信息。
@@ -145,6 +147,8 @@ See the [Skills CLI supported agents](https://github.com/vercel-labs/skills#supp
 
 Both modes follow the same [production rules](gam-workflow/references/production-rules.md). `gam-workflow` reviews results within the approved budget. `gam-guide` requests approval for each generation and shows the selected frames for review. Both deliver transparent frames after step 03, with trimming and Godot export on request.
 
+Unless you specify a background, the default is white when using a ready BiRefNet model and bright green otherwise. If the character colors you request or want to keep are close to the default background, the agent preserves those colors and switches the background to magenta.
+
 ### Try it
 
 > Use gam-workflow to make a pixel-art mushroom swordsman for a side-scrolling game.
@@ -158,7 +162,7 @@ Provide the actual reference image, video, asset directory, or Godot project pat
 ### Requirements and output
 
 - **Prompts**: an agent with the skills installed; GAM does not need to be running just to write a prompt.
-- **Client operations**: an installed, running GAM app and permission for local commands / file access. Download the background-removal model when the app prompts. The current workflow is optimized for a uniform bright green background.
+- **Client operations**: an installed, running GAM app and permission for local commands / file access. Download the background-removal model when the app prompts. For local footage, use a uniform solid background that contrasts with the subject.
 - **Godot export**: Python **3.10+** using only its standard library, an asset directory, and a Godot 4 project. The agent can check the Python environment first. Plain PNG sequences work too; retain `_animation.json` for the frame rate of each action, along with `_frame_data.json`, `_audio_timeline.json`, and audio files when present.
 - **Role color calibration**: GAM with `batch-trim --list-references`, gam-cli, and GAM projects with visible transparent frames.
 - **AI generation**: use the account or custom key configured in GAM. Preparing a draft does not submit a generation task; direct submission follows the app switch and conversation authorization.
